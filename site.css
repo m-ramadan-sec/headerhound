@@ -80,7 +80,10 @@ footer{padding:36px 0 48px}
  header{padding:16px 0}
  nav{gap:14px}
  .brand{font-size:24px}
- .wide{display:none}
+ header{flex-wrap:wrap;gap:12px}
+ header nav{width:100%;flex-wrap:wrap;gap:8px 18px}
+ header nav a[lang]{margin-inline-start:auto}
+ header nav .gh span{display:none}
 }
 @media(max-width:530px){
  .brand{font-size:21px;gap:5px}
@@ -94,3 +97,6 @@ footer{padding:36px 0 48px}
  .byline{margin-bottom:18px}
 }
 @media(max-width:385px){.gh span{display:none}.actions{font-size:15px;gap:15px}.actions a:first-child{padding:10px 15px}}
+footer .owner{display:inline-flex;align-items:center;gap:9px;text-decoration:none}
+footer .owner:hover{text-decoration:underline}
+@media(max-width:390px){header nav{gap:8px 11px;font-size:14px}}
