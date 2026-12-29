@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#6e261c">
+  <title>HeaderHound</title>
+  <path d="M7 57c6-8 9-14 10-22l-6-14 8-10 14-6 12 3 5 12 12 5-2 9c-2 4-6 6-12 6h-6l-5 17H7Z"/>
+  <path d="M26 11C13 10 6 16 4 27c-1 6 2 13 10 16 6 2 11-2 13-11l4-18" fill="#d95630" stroke="#fffbf2" stroke-width="2.8"/>
+  <path d="m35 15 9 2-4 3-4-1zm17 9 9 2-3 5-5-2zM12 51l27-8-1 5-29 8z" fill="#fffbf2"/>
+</svg>

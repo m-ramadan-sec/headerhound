@@ -1,15 +1,17 @@
-# HeaderHound
+# <img src="assets/mark.svg" width="40" alt=""> HeaderHound
+
+[Website](https://headerhound.moramadan.com/) · [العربية](https://headerhound.moramadan.com/ar.html) · [Release v0.2.0](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0) · [PyPI](https://pypi.org/project/headerhound/) · [Snapshot Action](https://github.com/m-ramadan-sec/headerhound-action)
 
 [![CI](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml/badge.svg)](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-HeaderHound is a defensive web-security posture auditor. It requests one authorized URL, follows a bounded redirect chain, and reports configuration signals in a readable terminal table or stable JSON. It is not a penetration-test or vulnerability-exploitation tool.
+Check the security headers on one authorized URL. HeaderHound follows a bounded redirect chain and returns a terminal table or JSON report.
 
 It is intended for systems you own or are authorized to assess. It does not crawl, exploit vulnerabilities, fuzz endpoints, or perform destructive actions.
 
 ## Install
 
-HeaderHound requires Python 3.10 or newer. Once a release is published to PyPI, install it with either `pip` or `pipx`:
+HeaderHound requires Python 3.10 or newer. Install the published package from PyPI with `pip` or `pipx`.
 
 ```bash
 python -m pip install --upgrade headerhound
@@ -86,6 +88,17 @@ JSON output has stable top-level `target`, `final_url`, `status`, `score`, `grad
 CORS and cache findings are passive configuration signals. HeaderHound does not send probing origins, credentials, exploit payloads, or destructive requests.
 
 ## GitHub Actions integration
+
+For an offline check, use [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action). Save a sanitized response snapshot in the [example format](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.0/example.json) as `report.json` in the checkout. Exclude credentials, cookies and private links. The Action reads scheme, status and headers locally. The CLI's findings JSON uses a different format.
+
+```yaml
+- uses: m-ramadan-sec/headerhound-action@v1.0.0
+  with:
+    report: report.json
+    min-score: "80"
+```
+
+### Optional live check
 
 The included [manual workflow example](.github/workflows/headerhound-example.yml) installs HeaderHound from PyPI, scans one explicitly configured HTTPS target, uploads the JSON report, and fails CI when policy thresholds are missed. It does not run on pushes, pull requests, schedules, or arbitrary URLs.
 
