@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="راجع ترويسات الأمان لرابط واحد تملك إذنًا بفحصه. يتبع HeaderHound عددًا محدودًا من التحويلات ويعرض النتيجة في جدول أو بصيغة JSON.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>HeaderHound — فحص ترويسات أمان HTTP</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="site.css">
+  <link rel="canonical" href="https://headerhound.moramadan.com/ar.html">
+  <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
+  <link rel="alternate" hreflang="ar" href="https://headerhound.moramadan.com/ar.html">
+  <link rel="alternate" hreflang="x-default" href="https://headerhound.moramadan.com/">
+  <meta property="og:title" content="HeaderHound — فحص ترويسات أمان HTTP">
+  <meta property="og:description" content="راجع ترويسات الأمان لرابط واحد تملك إذنًا بفحصه. يتبع HeaderHound عددًا محدودًا من التحويلات ويعرض النتيجة في جدول أو بصيغة JSON.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://headerhound.moramadan.com/ar.html">
+  <meta property="og:image" content="https://headerhound.moramadan.com/mark.svg">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "HeaderHound", "url": "https://headerhound.moramadan.com/ar.html", "description": "راجع ترويسات الأمان لرابط واحد تملك إذنًا بفحصه. يتبع HeaderHound عددًا محدودًا من التحويلات ويعرض النتيجة في جدول أو بصيغة JSON.", "softwareVersion": "0.2.0", "applicationCategory": "DeveloperApplication", "operatingSystem": "Cross-platform", "license": "https://opensource.org/license/mit", "sameAs": "https://github.com/m-ramadan-sec/headerhound", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "maintainer": {"@type": "Person", "name": "Mohamed Ramadan", "url": "https://www.moramadan.com/"}}</script>
+</head>
+<body class="headerhound">
+  <header>
+    <a href="./" dir="ltr"><img alt="" width="38" height="38" src="mark.svg">HeaderHound</a>
+    <nav><a href="./" lang="en">English</a><a href="https://github.com/m-ramadan-sec/headerhound">GitHub ↗</a></nav>
+  </header>
+  <main>
+    <section>
+      <div>
+        <small dir="ltr">v0.2.0 · Python · MIT</small>
+        <h1>ماذا ينقص استجابة خادمك؟</h1>
+        <p>راجع ترويسات الأمان لرابط واحد تملك إذنًا بفحصه. يتبع HeaderHound عددًا محدودًا من التحويلات ويعرض النتيجة في جدول أو بصيغة JSON.</p>
+        <div class="links"><a class="primary" href="#start">جرّب محليًا</a><a href="https://pypi.org/project/headerhound/0.2.0/">PyPI ↗</a></div>
+      </div>
+      <aside aria-label="مثال">
+        <div class="stat" dir="ltr">report.json <strong>29 / 100</strong></div>
+        <pre>{&quot;scheme&quot;:&quot;https&quot;,&quot;status&quot;:200,
+ &quot;headers&quot;:{}}</pre>
+        <p>سجّل الإجراء المحلي 9 ملاحظات على الاستجابة التجريبية، منها غياب CSP وHSTS. لم تصل النتيجة إلى الحد المطلوب وهو 80.</p>
+        <details><summary>ماذا تعني نتيجة 100؟</summary><p>يحصل ملف example.json المرفق على 100 رغم غياب توجيهي base-uri وobject-src. اقرأ الملاحظات قبل تعديل الإعدادات.</p></details>
+      </aside>
+    </section>
+    <section id="start">
+      <div>
+        <h2>التشغيل المحلي</h2>
+        <p>استخدم Python 3.10 أو أحدث وخادمًا محليًا تملكه على المنفذ 8000. تُرسل الأداة طلبًا للشبكة، فاختبر فقط الأنظمة التي تملكها أو لديك إذن بمراجعتها.</p>
+        <pre><code>python -m pip install headerhound==0.2.0
+headerhound http://127.0.0.1:8000 --format json</code></pre>
+        <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.2.0">اقرأ التوثيق ↗</a>
+      </div>
+      <div>
+        <h2>GitHub Actions</h2>
+        <p>احفظ نسخة منزوعة البيانات الحساسة بالتنسيق الموضح أعلاه داخل المشروع. يقرؤها الإجراء محليًا. استبعد ملفات الارتباط والرموز والروابط الخاصة.</p>
+        <pre><code>- uses: m-ramadan-sec/headerhound-action@v1.0.0
+  with:
+    report: report.json
+    min-score: &quot;80&quot;</code></pre>
+        <a href="https://github.com/m-ramadan-sec/headerhound-action">HeaderHound Snapshot Audit ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer><a href="https://www.moramadan.com/">Mohamed Ramadan</a><a href="https://linkmeter.moramadan.com/ar.html">LinkMeter</a><a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.2.0/LICENSE">MIT</a></footer>
+</body>
+</html>

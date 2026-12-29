@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://headerhound.moramadan.com/sitemap.xml

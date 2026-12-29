@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Review security headers on one authorized URL. HeaderHound follows a limited chain of redirects and prints a table or JSON.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>HeaderHound — Check HTTP security headers</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="site.css">
+  <link rel="canonical" href="https://headerhound.moramadan.com/">
+  <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
+  <link rel="alternate" hreflang="ar" href="https://headerhound.moramadan.com/ar.html">
+  <link rel="alternate" hreflang="x-default" href="https://headerhound.moramadan.com/">
+  <meta property="og:title" content="HeaderHound — Check HTTP security headers">
+  <meta property="og:description" content="Review security headers on one authorized URL. HeaderHound follows a limited chain of redirects and prints a table or JSON.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://headerhound.moramadan.com/">
+  <meta property="og:image" content="https://headerhound.moramadan.com/mark.svg">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "HeaderHound", "url": "https://headerhound.moramadan.com/", "description": "Review security headers on one authorized URL. HeaderHound follows a limited chain of redirects and prints a table or JSON.", "softwareVersion": "0.2.0", "applicationCategory": "DeveloperApplication", "operatingSystem": "Cross-platform", "license": "https://opensource.org/license/mit", "sameAs": "https://github.com/m-ramadan-sec/headerhound", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "maintainer": {"@type": "Person", "name": "Mohamed Ramadan", "url": "https://www.moramadan.com/"}}</script>
+</head>
+<body class="headerhound">
+  <header>
+    <a href="./" dir="ltr"><img alt="" width="38" height="38" src="mark.svg">HeaderHound</a>
+    <nav><a href="ar.html" lang="ar">العربية</a><a href="https://github.com/m-ramadan-sec/headerhound">GitHub ↗</a></nav>
+  </header>
+  <main>
+    <section>
+      <div>
+        <small dir="ltr">v0.2.0 · Python · MIT</small>
+        <h1>What did your server leave out?</h1>
+        <p>Review security headers on one authorized URL. HeaderHound follows a limited chain of redirects and prints a table or JSON.</p>
+        <div class="links"><a class="primary" href="#start">Try locally</a><a href="https://pypi.org/project/headerhound/0.2.0/">PyPI ↗</a></div>
+      </div>
+      <aside aria-label="Example">
+        <div class="stat" dir="ltr">report.json <strong>29 / 100</strong></div>
+        <pre>{&quot;scheme&quot;:&quot;https&quot;,&quot;status&quot;:200,
+ &quot;headers&quot;:{}}</pre>
+        <p>The offline Action flags 9 findings for this synthetic response, including missing CSP and HSTS. It fails a minimum score of 80.</p>
+        <details><summary>What does 100 mean?</summary><p>The bundled example.json scores 100 and still reports missing base-uri and object-src directives. Read each finding before deciding what to change.</p></details>
+      </aside>
+    </section>
+    <section id="start">
+      <div>
+        <h2>Run the CLI</h2>
+        <p>Use Python 3.10+ and a local web server you control on port 8000. The CLI makes a network request. Only test systems you own or have permission to review.</p>
+        <pre><code>python -m pip install headerhound==0.2.0
+headerhound http://127.0.0.1:8000 --format json</code></pre>
+        <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.2.0">Read the documentation ↗</a>
+      </div>
+      <div>
+        <h2>GitHub Actions</h2>
+        <p>Save a sanitized snapshot in the format shown above in your checkout. The Action reads it offline. Exclude cookies, tokens and private URLs.</p>
+        <pre><code>- uses: m-ramadan-sec/headerhound-action@v1.0.0
+  with:
+    report: report.json
+    min-score: &quot;80&quot;</code></pre>
+        <a href="https://github.com/m-ramadan-sec/headerhound-action">HeaderHound Snapshot Audit ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer><a href="https://www.moramadan.com/">Mohamed Ramadan</a><a href="https://linkmeter.moramadan.com/">LinkMeter</a><a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.2.0/LICENSE">MIT</a></footer>
+</body>
+</html>
