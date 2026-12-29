@@ -1,0 +1,7 @@
+Locally served WOFF2 files via Fontsource under SIL OFL 1.1.
+See the adjacent license files.
+
+Source Serif 4 — https://fontsource.org/fonts/source-serif-4
+Source Sans 3 — https://fontsource.org/fonts/source-sans-3
+Noto Naskh Arabic — https://fontsource.org/fonts/noto-naskh-arabic
+IBM Plex Sans Arabic — https://fontsource.org/fonts/ibm-plex-sans-arabic

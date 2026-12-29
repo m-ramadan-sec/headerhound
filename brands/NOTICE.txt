@@ -1,0 +1,7 @@
+Brand icons: github, python
+Font Awesome Free 6.7.2 by Fonticons, Inc. © 2024.
+https://fontawesome.com/license/free
+Source: https://github.com/FortAwesome/Font-Awesome/tree/6.7.2/svgs/brands
+Unmodified SVGs under CC BY 4.0, displayed in monochrome.
+https://creativecommons.org/licenses/by/4.0/
+Names and trademarks belong to their respective owners. No endorsement is implied.

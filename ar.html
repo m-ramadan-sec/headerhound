@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="راجع ترويسات الأمان لرابط واحد تملك إذنًا بفحصه. يتبع HeaderHound عددًا محدودًا من التحويلات ويعرض النتيجة في جدول أو بصيغة JSON.">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <title>HeaderHound — فحص ترويسات أمان HTTP</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="site.css">
@@ -21,46 +21,82 @@
   <meta name="twitter:card" content="summary">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "HeaderHound", "url": "https://headerhound.moramadan.com/ar.html", "description": "راجع ترويسات الأمان لرابط واحد تملك إذنًا بفحصه. يتبع HeaderHound عددًا محدودًا من التحويلات ويعرض النتيجة في جدول أو بصيغة JSON.", "softwareVersion": "0.2.0", "applicationCategory": "DeveloperApplication", "operatingSystem": "Cross-platform", "license": "https://opensource.org/license/mit", "sameAs": "https://github.com/m-ramadan-sec/headerhound", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "maintainer": {"@type": "Person", "name": "Mohamed Ramadan", "url": "https://www.moramadan.com/"}}</script>
 </head>
-<body class="headerhound">
+<body>
   <header>
-    <a href="./" dir="ltr"><img alt="" width="38" height="38" src="mark.svg">HeaderHound</a>
-    <nav><a href="./" lang="en">English</a><a href="https://github.com/m-ramadan-sec/headerhound">GitHub ↗</a></nav>
+    <a href="ar.html" class="brand" dir="ltr"><img alt="" width="46" height="46" src="mark.svg">HeaderHound</a>
+    <nav>
+      <a class="wide" href="#start">التثبيت</a>
+      <a class="wide" href="#action">GitHub Actions</a>
+      <a href="./" lang="en">English</a>
+      <a class="gh" href="https://github.com/m-ramadan-sec/headerhound" aria-label="GitHub"><img alt="" width="22" height="22" src="brands/github.svg"><span>GitHub</span></a>
+    </nav>
   </header>
   <main>
-    <section>
+    <section class="intro">
       <div>
-        <small dir="ltr">v0.2.0 · Python · MIT</small>
-        <h1>ماذا ينقص استجابة خادمك؟</h1>
-        <p>راجع ترويسات الأمان لرابط واحد تملك إذنًا بفحصه. يتبع HeaderHound عددًا محدودًا من التحويلات ويعرض النتيجة في جدول أو بصيغة JSON.</p>
-        <div class="links"><a class="primary" href="#start">جرّب محليًا</a><a href="https://pypi.org/project/headerhound/0.2.0/">PyPI ↗</a></div>
+        <div class="byline" dir="ltr"><img alt="" width="22" height="22" src="brands/python.svg"> Python 3.10+ · v0.2.0 · MIT</div>
+        <h1>افحص ترويسات <em>أمان HTTP.</em></h1>
+        <p>نفّذ أمرًا واحدًا على رابط تملكه. تتبّع التحويلات واعرف ترويسات الأمان الغائبة واحفظ تقرير JSON للمراجعة القادمة.</p>
+        <div class="actions">
+          <a href="#start">تثبيت HeaderHound</a>
+          <a href="https://pypi.org/project/headerhound/0.2.0/">PyPI ↗</a>
+        </div>
       </div>
-      <aside aria-label="مثال">
-        <div class="stat" dir="ltr">report.json <strong>29 / 100</strong></div>
-        <pre>{&quot;scheme&quot;:&quot;https&quot;,&quot;status&quot;:200,
- &quot;headers&quot;:{}}</pre>
-        <p>سجّل الإجراء المحلي 9 ملاحظات على الاستجابة التجريبية، منها غياب CSP وHSTS. لم تصل النتيجة إلى الحد المطلوب وهو 80.</p>
-        <details><summary>ماذا تعني نتيجة 100؟</summary><p>يحصل ملف example.json المرفق على 100 رغم غياب توجيهي base-uri وobject-src. اقرأ الملاحظات قبل تعديل الإعدادات.</p></details>
-      </aside>
+      <figure>
+        <figcaption>تدقيق محلي · استجابة HTTPS بلا ترويسات</figcaption>
+        <div class="score"><bdi dir="ltr"><strong>29</strong> / 100</bdi><span>9 ملاحظات · التقييم F</span></div>
+        <table aria-label="بعض الملاحظات"><tbody><tr><th scope="row" dir="ltr">Content-Security-Policy</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">Strict-Transport-Security</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">X-Frame-Options</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">Referrer-Policy</th><td>غائب</td></tr></tbody></table>
+        <details>
+          <summary>اعرض المدخلات والقواعد التسع</summary>
+          <pre>{"scheme":"https","status":200,"headers":{}}</pre>
+          <pre>COEP_MISSING
+COOP_MISSING
+CORP_MISSING
+CSP_MISSING
+HSTS_MISSING
+PERMISSIONS_POLICY_MISSING
+REFERRER_POLICY_MISSING
+XCTO_MISSING_OR_WEAK
+XFO_MISSING</pre>
+        </details>
+        <p>جزء من نتائج فحص عيّنة تجريبية محلية باستخدام GitHub Action. لم تصل النتيجة للحد المطلوب وهو 80.</p>
+      </figure>
     </section>
     <section id="start">
+      <div><h2>التشغيل المحلي</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0">v0.2.0</a></p></div>
       <div>
-        <h2>التشغيل المحلي</h2>
         <p>استخدم Python 3.10 أو أحدث وخادمًا محليًا تملكه على المنفذ 8000. تُرسل الأداة طلبًا للشبكة، فاختبر فقط الأنظمة التي تملكها أو لديك إذن بمراجعتها.</p>
         <pre><code>python -m pip install headerhound==0.2.0
 headerhound http://127.0.0.1:8000 --format json</code></pre>
         <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.2.0">اقرأ التوثيق ↗</a>
       </div>
+    </section>
+    <section id="action">
+      <div><h2>GitHub Actions</h2></div>
       <div>
-        <h2>GitHub Actions</h2>
         <p>احفظ نسخة منزوعة البيانات الحساسة بالتنسيق الموضح أعلاه داخل المشروع. يقرؤها الإجراء محليًا. استبعد ملفات الارتباط والرموز والروابط الخاصة.</p>
         <pre><code>- uses: m-ramadan-sec/headerhound-action@v1.0.0
   with:
     report: report.json
     min-score: &quot;80&quot;</code></pre>
         <a href="https://github.com/m-ramadan-sec/headerhound-action">HeaderHound Snapshot Audit ↗</a>
+        <details>
+          <summary>ماذا تعني نتيجة 100؟</summary>
+          <p>يحصل المثال المرفق على 100 رغم غياب توجيهي base-uri وobject-src. راجع كل ملاحظة في سياقها.</p>
+          <a href="https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.0/example.json">example.json</a>
+        </details>
       </div>
     </section>
   </main>
-  <footer><a href="https://www.moramadan.com/">Mohamed Ramadan</a><a href="https://linkmeter.moramadan.com/ar.html">LinkMeter</a><a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.2.0/LICENSE">MIT</a></footer>
+  <footer>
+    <a href="https://www.moramadan.com/">Mohamed Ramadan</a>
+    <nav>
+      <a href="https://linkmeter.moramadan.com/ar.html">LinkMeter</a>
+      <a href="https://sarif.moramadan.com/ar.html">SARIF Rootcheck</a>
+      <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.2.0/LICENSE">MIT</a>
+      <a href="type/NOTICE.txt">الخطوط</a>
+      <a href="brands/NOTICE.txt">حقوق الأيقونات</a>
+    </nav>
+  </footer>
 </body>
 </html>
