@@ -1,6 +1,6 @@
 # <img src="assets/mark.svg" width="40" alt=""> HeaderHound
 
-[Website](https://headerhound.moramadan.com/) · [العربية](https://headerhound.moramadan.com/ar.html) · [Release v0.2.0](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0) · [PyPI](https://pypi.org/project/headerhound/) · [Snapshot Action](https://github.com/m-ramadan-sec/headerhound-action)
+[Website](https://headerhound.moramadan.com/) · [العربية](https://headerhound.moramadan.com/ar.html) · [Release v0.2.0](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0) · [PyPI](https://pypi.org/project/headerhound/) · [Marketplace](https://github.com/marketplace/actions/headerhound-snapshot-audit)
 
 [![CI](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml/badge.svg)](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -23,41 +23,20 @@ For an unreleased source checkout, use `python -m pip install .` instead.
 
 ## Packaging and distribution
 
-GitHub releases are the source of versioned distributions. The release workflow builds a wheel and source distribution, validates both, and publishes them to [PyPI](https://pypi.org/project/headerhound/) with PyPI Trusted Publishing. It uses GitHub Actions OIDC and does not store a PyPI API token in this repository.
-
-After publication, install the latest release with:
-
-```bash
-python -m pip install --upgrade headerhound
-pipx install headerhound
-```
-
-The published project page lists the exact wheel and source-distribution files for every release.
+The [GitHub release](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0) identifies the tagged source. Download the wheel and source distribution from [PyPI](https://pypi.org/project/headerhound/0.2.0/#files). The release workflow uses PyPI Trusted Publishing with GitHub Actions OIDC.
 
 ## Usage
 
+For a local test, use a server you control on port 8000. Loopback addresses are blocked by default. Limit the exception to this local command and keep redirects off.
+
 ```bash
-headerhound https://example.com
-headerhound https://example.com --format json
-headerhound https://example.com --json --min-score 80
-headerhound https://staging.example.com --fail-on high
-headerhound https://example.com --format json --fail-under 80
-headerhound https://service.internal --allow-private --timeout 15
+headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json
 ```
 
-Example terminal output:
+For a public HTTPS service you are authorized to review, substitute its address for the placeholder below. Avoid private paths, credentials and tokens. Reports include URLs.
 
-```text
-Target: https://example.com/
-Final URL: https://example.com/
-HTTP status: 200
-Security score: 78/100 (grade C)
-
-+----------+-----------------------------------+--------------------------------+
-| Severity | Finding                           | Details                        |
-+----------+-----------------------------------+--------------------------------+
-| HIGH     | Content-Security-Policy missing   | The browser receives no policy |
-+----------+-----------------------------------+--------------------------------+
+```bash
+headerhound https://staging.example.com --json --min-score 80 --fail-on high
 ```
 
 Exit status is `0` for a completed scan and `2` for invalid input or retrieval failure. JSON errors are written to standard error as `{"error": "..."}`.
@@ -83,7 +62,7 @@ The score begins at 100 and subtracts the deduction attached to each finding in 
 
 ## JSON output
 
-JSON output has stable top-level `target`, `final_url`, `status`, `score`, `grade`, `headers`, `cookies`, `cors`, `transport`, `findings`, and `metadata` sections. Cookie values and `Set-Cookie` header values are never emitted.
+JSON output has stable top-level `target`, `final_url`, `status`, `score`, `grade`, `headers`, `cookies`, `cors`, `transport`, `findings`, and `metadata` sections. The report omits raw `Set-Cookie` values. Review URLs and other response fields before sharing a report.
 
 CORS and cache findings are passive configuration signals. HeaderHound does not send probing origins, credentials, exploit payloads, or destructive requests.
 
@@ -147,7 +126,7 @@ HeaderHound evaluates one response (while reporting the redirect chain). It cann
 
 ## Release process
 
-Maintainers run tests, linting, formatting, `python -m build`, and `python -m twine check dist/*` before creating a matching GitHub release tag. The release workflow uses PyPI Trusted Publishing; it does not use a stored PyPI API token.
+Maintainers run tests, linting, formatting, `python -m build`, and `python -m twine check dist/*` before creating a matching GitHub release tag. The release workflow uses PyPI Trusted Publishing.
 
 ## Development
 
