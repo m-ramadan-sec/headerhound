@@ -6,6 +6,7 @@ import re
 from collections.abc import Mapping
 from urllib.parse import urlsplit
 
+from . import csp
 from .models import CookieMetadata, Finding, ScanResult, Severity
 
 _HSTS_MIN_SECONDS = 15_552_000
@@ -36,6 +37,9 @@ def assess(
         for key, value in headers.items()
         if key.lower() != "set-cookie"
     }
+    for header in ("content-security-policy", "content-security-policy-report-only"):
+        if header in normalized:
+            normalized[header] = csp.redact(normalized[header])
     cookie_metadata = tuple(
         cookie for value in cookies if (cookie := _parse_cookie(value)) is not None
     )
@@ -131,15 +135,6 @@ def _safe_evidence(value: str | None) -> str | None:
     ]
 
 
-def _parse_csp(value: str) -> dict[str, list[str]]:
-    directives: dict[str, list[str]] = {}
-    for item in value.split(";"):
-        parts = item.strip().split()
-        if parts and parts[0].lower() not in directives:
-            directives[parts[0].lower()] = [part.lower() for part in parts[1:]]
-    return directives
-
-
 def _check_csp(headers: Mapping[str, str]) -> list[Finding]:
     value = headers.get("content-security-policy")
     if not value:
@@ -164,10 +159,8 @@ def _check_csp(headers: Mapping[str, str]) -> list[Finding]:
                 "Define a restrictive Content-Security-Policy, beginning with default-src.",
             )
         ]
-    directives = _parse_csp(value)
-    sources = directives.get("script-src", directives.get("default-src", []))
-    all_sources = [source for items in directives.values() for source in items]
-    findings: list[Finding] = []
+    directives = {key for policy in value.split(",") for key in csp.directives(policy)}
+    findings = csp.risks(value)
     if "default-src" not in directives:
         findings.append(
             _finding(
@@ -177,55 +170,6 @@ def _check_csp(headers: Mapping[str, str]) -> list[Finding]:
                 6,
                 "Unspecified fetch directives may fall back to permissive browser defaults.",
                 "Set default-src and explicitly allow only required origins.",
-                value,
-            )
-        )
-    if "'unsafe-inline'" in all_sources:
-        findings.append(
-            _finding(
-                "CSP_UNSAFE_INLINE",
-                "CSP permits inline code",
-                Severity.MEDIUM,
-                7,
-                "'unsafe-inline' weakens XSS mitigation for scripts or styles.",
-                "Use nonces or hashes for required inline code.",
-                value,
-            )
-        )
-    if "'unsafe-eval'" in all_sources:
-        findings.append(
-            _finding(
-                "CSP_UNSAFE_EVAL",
-                "CSP permits eval-like code",
-                Severity.MEDIUM,
-                8,
-                "'unsafe-eval' permits dynamic code evaluation.",
-                "Remove 'unsafe-eval' and refactor code that depends on it.",
-                value,
-            )
-        )
-    if "*" in all_sources:
-        findings.append(
-            _finding(
-                "CSP_WILDCARD",
-                "CSP allows wildcard script sources",
-                Severity.MEDIUM,
-                7,
-                "A wildcard script/default source allows content from arbitrary origins.",
-                "Replace * with the specific origins the application needs.",
-                value,
-            )
-        )
-    if "http:" in sources or "data:" in sources:
-        findings.append(
-            _finding(
-                "CSP_RISKY_SCRIPT_SOURCE",
-                "CSP permits broad script schemes",
-                Severity.MEDIUM,
-                6,
-                "The script policy permits an HTTP or data scheme, which expands executable-source trust.",
-                "Restrict script-src to HTTPS origins and nonce/hash-based inline scripts.",
-                value,
             )
         )
     if "object-src" not in directives:
@@ -324,7 +268,7 @@ def _check_transport(
                 f"Set Strict-Transport-Security with max-age of at least {_HSTS_MIN_SECONDS} seconds after testing.",
             )
         ]
-    match = re.search(r"max-age\s*=\s*(\d+)", hsts, re.IGNORECASE)
+    match = re.search(r"(?:^|;)\s*max-age\s*=\s*([0-9]{1,18})\s*(?=;|$)", hsts, re.IGNORECASE)
     if not match or int(match.group(1)) == 0:
         findings.append(
             _finding(
@@ -390,7 +334,7 @@ def _transport_metadata(
     headers: Mapping[str, str], initial_url: str, final_url: str, redirects: tuple[str, ...]
 ) -> dict[str, object]:
     hsts = headers.get("strict-transport-security", "")
-    match = re.search(r"max-age\s*=\s*(\d+)", hsts, re.IGNORECASE)
+    match = re.search(r"(?:^|;)\s*max-age\s*=\s*([0-9]{1,18})\s*(?=;|$)", hsts, re.IGNORECASE)
     return {
         "initial_scheme": urlsplit(initial_url).scheme.lower(),
         "final_scheme": urlsplit(final_url).scheme.lower(),
@@ -552,15 +496,15 @@ def _parse_cookie(value: str) -> CookieMetadata | None:
     for attribute in attributes:
         key, separator, raw_value = attribute.strip().partition("=")
         if key:
-            parsed[key.lower()] = raw_value.strip() if separator else True
+            parsed[key.strip().lower()] = raw_value.strip() if separator else True
     try:
         max_age = int(str(parsed["max-age"])) if "max-age" in parsed else None
     except ValueError:
         max_age = None
     return CookieMetadata(
         name=name,
-        secure=bool(parsed.get("secure")),
-        httponly=bool(parsed.get("httponly")),
+        secure="secure" in parsed,
+        httponly="httponly" in parsed,
         samesite=str(parsed["samesite"]).lower() if "samesite" in parsed else None,
         domain=str(parsed["domain"]).lstrip(".").lower() if "domain" in parsed else None,
         path=str(parsed["path"]) if "path" in parsed else None,
@@ -588,14 +532,32 @@ def _check_cookies(cookies: tuple[CookieMetadata, ...], final_url: str) -> list[
                     "Set the Secure attribute; serve the application only over HTTPS.",
                 )
             )
-        if sensitive and not cookie.httponly:
+        if cookie.name.startswith(("__Host-", "__Secure-")):
+            host_only = cookie.name.startswith("__Host-")
+            if (
+                not cookie.secure
+                or not final_url.lower().startswith("https://")
+                or (host_only and (cookie.domain is not None or cookie.path != "/"))
+            ):
+                findings.append(
+                    _finding(
+                        "COOKIE_HOST_PREFIX" if host_only else "COOKIE_SECURE_PREFIX",
+                        f"{label} violates prefix requirements",
+                        Severity.HIGH,
+                        8,
+                        "Browsers enforcing cookie prefixes may reject this cookie.",
+                        "Set Secure over HTTPS."
+                        + (" Set Path=/ and omit Domain." if host_only else ""),
+                    )
+                )
+        if not cookie.httponly:
             findings.append(
                 _finding(
                     "COOKIE_HTTPONLY_MISSING",
                     f"{label} missing HttpOnly",
-                    Severity.MEDIUM,
-                    7,
-                    "Scripts can read this session-like cookie if XSS occurs.",
+                    Severity.MEDIUM if sensitive else Severity.LOW,
+                    7 if sensitive else 1,
+                    "Client-side scripts have access to this cookie.",
                     "Set HttpOnly unless client-side JavaScript must read this cookie.",
                 )
             )
@@ -608,6 +570,17 @@ def _check_cookies(cookies: tuple[CookieMetadata, ...], final_url: str) -> list[
                     5 if sensitive else 1,
                     "The cookie has no explicit cross-site sending policy.",
                     "Set SameSite=Lax or Strict unless a cross-site flow requires None.",
+                )
+            )
+        elif cookie.samesite not in {"lax", "strict", "none"}:
+            findings.append(
+                _finding(
+                    "COOKIE_SAMESITE_INVALID",
+                    f"{label} has invalid SameSite",
+                    Severity.MEDIUM,
+                    4,
+                    "An unknown value leaves cross-site behavior to browser defaults.",
+                    "Choose Lax or Strict, or use None with Secure for required cross-site flows.",
                 )
             )
         elif cookie.samesite == "none" and not cookie.secure:
@@ -653,7 +626,7 @@ def _cors_metadata(headers: Mapping[str, str]) -> dict[str, object]:
 
     return {
         "allow_origin": headers.get("access-control-allow-origin"),
-        "allow_credentials": headers.get("access-control-allow-credentials", "").lower() == "true",
+        "allow_credentials": headers.get("access-control-allow-credentials", "").strip() == "true",
         "allow_methods": split("access-control-allow-methods"),
         "allow_headers": split("access-control-allow-headers"),
         "vary_origin": "origin"
@@ -665,6 +638,17 @@ def _check_cors(headers: Mapping[str, str]) -> list[Finding]:
     cors = _cors_metadata(headers)
     origin = cors["allow_origin"]
     findings: list[Finding] = []
+    if origin == "null":
+        findings.append(
+            _finding(
+                "CORS_NULL_ORIGIN",
+                "CORS accepts the null origin",
+                Severity.HIGH if cors["allow_credentials"] else Severity.MEDIUM,
+                10 if cors["allow_credentials"] else 4,
+                "Unrelated opaque origins can serialize as null and share the same permission.",
+                "Allow specific trusted origins and reject null for restricted data.",
+            )
+        )
     if origin == "*":
         severity, deduction = (
             (Severity.HIGH, 12) if cors["allow_credentials"] else (Severity.LOW, 3)
