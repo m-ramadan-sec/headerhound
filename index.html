@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>HeaderHound — HTTP security header checker for the command line</title>
-  <meta name="description" content="Compare HTTP security headers, audit CSP and cookies, and export SARIF for GitHub with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.">
+  <meta name="description" content="Review saved HTTP headers across routes, enforce a CORS allowlist and retest fixes with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.">
   <link rel="author" href="https://github.com/m-ramadan-sec">
   <link rel="canonical" href="https://headerhound.moramadan.com/">
   <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
@@ -28,7 +28,7 @@
   <script src="copy.js" defer></script>
   <meta property="og:site_name" content="HeaderHound">
   <meta property="og:title" content="HeaderHound — HTTP security header checker for the command line">
-  <meta property="og:description" content="Compare HTTP security headers, audit CSP and cookies, and export SARIF for GitHub with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.">
+  <meta property="og:description" content="Review saved HTTP headers across routes, enforce a CORS allowlist and retest fixes with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://headerhound.moramadan.com/">
   <meta property="og:locale" content="en_US">
@@ -40,7 +40,7 @@
   <meta property="og:image:alt" content="HeaderHound — Check HTTP security headers">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="HeaderHound — HTTP security header checker for the command line">
-  <meta name="twitter:description" content="Compare HTTP security headers, audit CSP and cookies, and export SARIF for GitHub with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.">
+  <meta name="twitter:description" content="Review saved HTTP headers across routes, enforce a CORS allowlist and retest fixes with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.">
   <meta name="twitter:image" content="https://headerhound.moramadan.com/preview-en.png">
   <meta name="twitter:image:alt" content="HeaderHound — Check HTTP security headers">
   <script type="application/ld+json">{
@@ -63,7 +63,7 @@
         "@type": "WebPage",
         "name": "HeaderHound — HTTP security header checker for the command line",
         "url": "https://headerhound.moramadan.com/",
-        "description": "Compare HTTP security headers, audit CSP and cookies, and export SARIF for GitHub with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.",
+        "description": "Review saved HTTP headers across routes, enforce a CORS allowlist and retest fixes with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.",
         "isPartOf": {
           "@id": "https://headerhound.moramadan.com/#site"
         },
@@ -76,9 +76,9 @@
         "@type": "SoftwareApplication",
         "name": "HeaderHound",
         "url": "https://headerhound.moramadan.com/",
-        "description": "Compare HTTP security headers, audit CSP and cookies, and export SARIF for GitHub with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.",
+        "description": "Review saved HTTP headers across routes, enforce a CORS allowlist and retest fixes with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.",
         "image": "https://headerhound.moramadan.com/icons/app-512.png",
-        "softwareVersion": "0.3.0",
+        "softwareVersion": "0.4.0",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Cross-platform",
         "license": "https://opensource.org/license/mit",
@@ -94,9 +94,10 @@
         "@id": "https://headerhound.moramadan.com/#software",
         "inLanguage": "en",
         "isAccessibleForFree": true,
-        "installUrl": "https://pypi.org/project/headerhound/0.3.0/",
+        "installUrl": "https://pypi.org/project/headerhound/0.4.0/",
         "softwareRequirements": "Python 3.10+",
         "featureList": [
+          "Offline CORS allowlist review across saved routes",
           "Offline report comparison",
           "CSP and cookie checks",
           "Local CORS and route tests",
@@ -132,12 +133,12 @@
   <main>
     <section class="intro">
       <div>
-        <div class="byline" dir="ltr"><img alt="" width="22" height="22" src="brands/python.svg"> Python 3.10+ · v0.3.0 · MIT</div>
+        <div class="byline" dir="ltr"><img alt="" width="22" height="22" src="brands/python.svg"> Python 3.10+ · v0.4.0 · MIT</div>
         <h1>Audit your HTTP <em>security headers.</em></h1>
         <p>Compare a response with your last release. See which protections changed, why they matter and how to fix them before you deploy.</p>
         <div class="actions">
           <a href="#start">Install HeaderHound</a>
-          <a href="https://pypi.org/project/headerhound/0.3.0/">PyPI ↗</a>
+          <a href="https://pypi.org/project/headerhound/0.4.0/">PyPI ↗</a>
         </div>
       </div>
       <figure class="comparison">
@@ -155,12 +156,12 @@
       </figure>
     </section>
     <section id="start">
-      <div><h2>Run HeaderHound</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.3.0">v0.3.0 ↗</a></p></div>
+      <div><h2>Run HeaderHound</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.4.0">v0.4.0 ↗</a></p></div>
       <div>
-        <p>Install the CLI in a virtual environment. Check only services you own or have permission to test.</p>
+        <p>Install the CLI in a virtual environment. Only assess services and data you own or have explicit permission to review. Stay within the agreed scope and applicable law.</p>
         <div class="snippet">
           <div class="snippet-bar"><bdi>Terminal</bdi></div>
-          <pre dir="ltr"><code><span class="command">python -m pip install --upgrade headerhound==0.3.0</span>
+          <pre dir="ltr"><code><span class="command">python -m pip install --upgrade headerhound==0.4.0</span>
 <span class="command">headerhound --version</span></code></pre>
         </div>
         <p>The report explains risky CSP sources, including wildcards, unsafe-inline and unsafe-eval. It accounts for nonce and hash syntax in the relevant directive.</p>
@@ -168,7 +169,7 @@
           <summary>Which cookie settings are checked?</summary>
         <p>HeaderHound checks Secure, HttpOnly, SameSite and the __Host- and __Secure- prefix rules. Reports omit cookie values. Review paths, names and custom headers before sharing.</p>
         </details>
-        <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.3.0">Read the documentation ↗</a>
+        <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.4.0">Read the documentation ↗</a>
       </div>
     </section>
     <section id="compare">
@@ -177,7 +178,7 @@
         <p>Download the two synthetic reports with Git, then run the comparison from the project directory. The expected result is a shorter HSTS lifetime and exit code 1. Swap the files for a passing check.</p>
         <div class="snippet">
           <div class="snippet-bar"><bdi>Terminal</bdi></div>
-          <pre dir="ltr"><code><span class="command">git clone --depth 1 --branch v0.3.0 https://github.com/m-ramadan-sec/headerhound.git</span>
+          <pre dir="ltr"><code><span class="command">git clone --depth 1 --branch v0.4.0 https://github.com/m-ramadan-sec/headerhound.git</span>
 <span class="command">cd headerhound</span>
 <span class="command">headerhound --report examples/current.json --baseline examples/baseline.json</span></code></pre>
         </div>
@@ -188,7 +189,7 @@
           <div class="snippet-bar"><bdi>Terminal</bdi></div>
           <pre dir="ltr"><code><span class="command">headerhound --report examples/current.json --config examples/policy.json --json</span></code></pre>
         </div>
-        <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.3.0/examples/policy.json">Example policy ↗</a>
+        <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.4.0/examples/policy.json">Example policy ↗</a>
         </details>
         <details>
           <summary>Export a SARIF report</summary>
@@ -197,8 +198,27 @@
           <div class="snippet-bar"><bdi>Terminal</bdi></div>
           <pre dir="ltr"><code><span class="command">headerhound --report examples/current.json --baseline examples/baseline.json --format sarif --source examples/current.json --line 8 &gt; headerhound.sarif</span></code></pre>
         </div>
-        <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.3.0/examples/code-scanning.yml">Workflow template ↗</a>
+        <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.4.0/examples/code-scanning.yml">Workflow template ↗</a>
         </details>
+      </div>
+    </section>
+    <section id="retest">
+      <div><h2>Retest a CORS policy</h2><p>Up to 32 saved responses from one site</p></div>
+      <div>
+        <p>In the example checkout, the orders route still allows a retired frontend. Both routes score 100. The first command catches the unapproved origin and exits with code 1.</p>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>Terminal</bdi></div>
+          <pre dir="ltr"><code><span class="command">headerhound --responses examples/responses.json --config examples/cors-policy.json --fail-on high</span></code></pre>
+        </div>
+        <details>
+          <summary>Check the corrected responses</summary>
+          <p>The corrected fixture passes with exit code 0. HeaderHound reads saved policy headers without contacting the site. The result only covers the origins and paths you recorded.</p>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>Terminal</bdi></div>
+          <pre dir="ltr"><code><span class="command">headerhound --responses examples/retested.json --baseline examples/responses.json --config examples/cors-policy.json --fail-on high</span></code></pre>
+        </div>
+        </details>
+        <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.4.0#review-saved-routes-and-enforce-a-cors-policy">Save headers from application tests ↗</a>
       </div>
     </section>
     <section id="routes">
@@ -220,22 +240,24 @@
       </div>
     </section>
     <section id="action">
-      <div><h2>GitHub Actions</h2><p><bdi>Snapshot Audit · v1.1.0</bdi></p></div>
+      <div><h2>GitHub Actions</h2><p><bdi>Snapshot Audit · v1.2.0</bdi></p></div>
       <div>
-        <p>After checkout, compare two sanitized snapshots or saved CLI reports. Use your own reviewed files at the paths below. The Action runs offline and fails on regressions even if the score stays above 80.</p>
+        <p>After checkout, compare two response bundles, sanitized snapshots or CLI reports. Use your own reviewed files at the paths below. The Action runs offline and fails on regressions even if the score stays above 80.</p>
         <div class="snippet">
           <div class="snippet-bar"><bdi>GitHub Actions · YAML</bdi></div>
-          <pre dir="ltr"><code>- uses: m-ramadan-sec/headerhound-action@v1.1.0
+          <pre dir="ltr"><code>- uses: m-ramadan-sec/headerhound-action@v1.2.0
   with:
     report: security/current.json
     baseline: security/baseline.json
+    config: security/cors-policy.json
+    fail-on: high
     min-score: &quot;80&quot;</code></pre>
         </div>
         <a href="https://github.com/marketplace/actions/headerhound-snapshot-audit">GitHub Marketplace ↗</a>
         <details>
           <summary>Can I keep my existing snapshot?</summary>
         <p>Yes. Keep the report input and omit baseline to check a single snapshot. The minimum score defaults to 80. Review any changed CSP and cookie findings before upgrading.</p>
-        <a href="https://github.com/m-ramadan-sec/headerhound-action/blob/v1.1.0/example.json">example.json ↗</a>
+        <a href="https://github.com/m-ramadan-sec/headerhound-action/blob/v1.2.0/example.json">example.json ↗</a>
         </details>
       </div>
     </section>
@@ -245,7 +267,7 @@
     <nav aria-label="Footer">
       <a href="https://linkmeter.moramadan.com/">LinkMeter</a>
       <a href="https://sarif.moramadan.com/">SARIF Rootcheck</a>
-      <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.3.0/LICENSE">MIT</a>
+      <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.4.0/LICENSE">MIT</a>
       <a href="https://github.com/m-ramadan-sec/headerhound/blob/main/SECURITY.md">Security</a>
       <a href="type/NOTICE.txt">Typography</a>
       <a href="brands/NOTICE.txt">Icon credits</a>
