@@ -68,10 +68,10 @@ CORS and cache findings are passive configuration signals. HeaderHound does not 
 
 ## GitHub Actions integration
 
-For an offline check, use [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action). Save a sanitized response snapshot in the [example format](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.0/example.json) as `report.json` in the checkout. Exclude credentials, cookies and private links. The Action reads scheme, status and headers locally. The CLI's findings JSON uses a different format.
+For an offline check, use [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action). Save a sanitized response snapshot in the [example format](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.1/example.json) as `report.json` in the checkout. Exclude credentials, cookies and private links. The Action reads scheme, status and headers locally. The CLI's findings JSON uses a different format.
 
 ```yaml
-- uses: m-ramadan-sec/headerhound-action@v1.0.0
+- uses: m-ramadan-sec/headerhound-action@v1.0.1
   with:
     report: report.json
     min-score: "80"
@@ -139,6 +139,8 @@ pytest
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [ROADMAP.md](ROADMAP.md).
 
-## License
+## Maintainer and license
+
+Maintained by [Mohamed Ramadan](https://www.moramadan.com/) ([m-ramadan-sec](https://github.com/m-ramadan-sec)).
 
 MIT. See [LICENSE](LICENSE).
