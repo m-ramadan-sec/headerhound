@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر</title>
+  <meta name="description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
+  <link rel="author" href="https://github.com/m-ramadan-sec">
+  <link rel="canonical" href="https://headerhound.moramadan.com/ar/">
+  <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
+  <link rel="alternate" hreflang="ar" href="https://headerhound.moramadan.com/ar/">
+  <link rel="alternate" hreflang="x-default" href="https://headerhound.moramadan.com/">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/tab-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/tab-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/tab-48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/icons/tab-96.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/icons/tab.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="mask-icon" href="/icons/pinned.svg" color="#a93820">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="HeaderHound">
+  <meta name="application-name" content="HeaderHound">
+  <meta name="theme-color" content="#fcfbf8">
+  <link rel="stylesheet" href="/site.css">
+  <script src="/copy.js" defer></script>
+  <meta property="og:site_name" content="HeaderHound">
+  <meta property="og:title" content="HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر">
+  <meta property="og:description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://headerhound.moramadan.com/ar/">
+  <meta property="og:locale" content="ar_EG">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image" content="https://headerhound.moramadan.com/preview-ar.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="HeaderHound — افحص ترويسات أمان HTTP">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر">
+  <meta name="twitter:description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
+  <meta name="twitter:image" content="https://headerhound.moramadan.com/preview-ar.png">
+  <meta name="twitter:image:alt" content="HeaderHound — افحص ترويسات أمان HTTP">
+  <script type="application/ld+json">{
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://headerhound.moramadan.com/#site",
+        "name": "HeaderHound",
+        "url": "https://headerhound.moramadan.com/",
+        "inLanguage": [
+          "en",
+          "ar"
+        ],
+        "publisher": {
+          "@id": "https://www.moramadan.com/#person"
+        }
+      },
+      {
+        "@type": "WebPage",
+        "name": "HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر",
+        "url": "https://headerhound.moramadan.com/ar/",
+        "description": "افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.",
+        "isPartOf": {
+          "@id": "https://headerhound.moramadan.com/#site"
+        },
+        "inLanguage": "ar",
+        "mainEntity": {
+          "@id": "https://headerhound.moramadan.com/#software"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "HeaderHound",
+        "url": "https://headerhound.moramadan.com/",
+        "description": "افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.",
+        "image": "https://headerhound.moramadan.com/icons/app-512.png",
+        "softwareVersion": "0.2.0",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Cross-platform",
+        "license": "https://opensource.org/license/mit",
+        "sameAs": "https://github.com/m-ramadan-sec/headerhound",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "maintainer": {
+          "@id": "https://www.moramadan.com/#person"
+        },
+        "@id": "https://headerhound.moramadan.com/#software",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "installUrl": "https://pypi.org/project/headerhound/0.2.0/",
+        "softwareRequirements": "Python 3.10+"
+      },
+      {
+        "@type": "Person",
+        "@id": "https://www.moramadan.com/#person",
+        "name": "Mohamed Ramadan",
+        "alternateName": [
+          "محمد رمضان",
+          "m-ramadan-sec"
+        ],
+        "url": "https://www.moramadan.com/",
+        "sameAs": "https://github.com/m-ramadan-sec"
+      }
+    ]
+  }</script>
+</head>
+<body>
+  <header>
+    <a href="/ar/" class="brand" dir="ltr"><img alt="" width="46" height="46" src="/mark.svg">HeaderHound</a>
+    <nav aria-label="القائمة الرئيسية">
+      <a class="wide" href="#start">التثبيت</a>
+      <a class="wide" href="#action">GitHub Actions</a>
+      <a href="/" lang="en">English</a>
+      <a class="gh" href="https://github.com/m-ramadan-sec/headerhound" aria-label="GitHub"><img alt="" width="22" height="22" src="/brands/github.svg"><span>GitHub</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <div class="byline" dir="ltr"><img alt="" width="22" height="22" src="/brands/python.svg"> Python 3.10+ · v0.2.0 · MIT</div>
+        <h1>افحص ترويسات <em>أمان HTTP.</em></h1>
+        <p>نفّذ أمرًا واحدًا على رابط تملكه. تتبّع التحويلات واعرف ترويسات الأمان الغائبة واحفظ تقرير JSON للمراجعة القادمة.</p>
+        <div class="actions">
+          <a href="#start">تثبيت HeaderHound</a>
+          <a href="https://pypi.org/project/headerhound/0.2.0/">PyPI ↗</a>
+        </div>
+      </div>
+      <figure>
+        <figcaption>تدقيق محلي · استجابة HTTPS بلا ترويسات</figcaption>
+        <div class="score"><bdi dir="ltr"><strong>29</strong> / 100</bdi><span>9 ملاحظات · التقييم F</span></div>
+        <table aria-label="بعض الملاحظات"><tbody><tr><th scope="row" dir="ltr">Content-Security-Policy</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">Strict-Transport-Security</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">X-Frame-Options</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">Referrer-Policy</th><td>غائب</td></tr></tbody></table>
+        <details>
+          <summary>اعرض المدخلات والقواعد التسع</summary>
+          <div class="snippet">
+            <div class="snippet-bar"><bdi>JSON</bdi></div>
+            <pre dir="ltr"><code>{"scheme":"https","status":200,"headers":{}}</code></pre>
+          </div>
+          <div class="snippet">
+            <div class="snippet-bar"><bdi>النتيجة</bdi></div>
+            <pre dir="ltr"><code>COEP_MISSING
+COOP_MISSING
+CORP_MISSING
+CSP_MISSING
+HSTS_MISSING
+PERMISSIONS_POLICY_MISSING
+REFERRER_POLICY_MISSING
+XCTO_MISSING_OR_WEAK
+XFO_MISSING</code></pre>
+          </div>
+        </details>
+        <p>جزء من نتائج فحص عيّنة تجريبية محلية باستخدام GitHub Action. لم تصل النتيجة للحد المطلوب وهو 80.</p>
+      </figure>
+    </section>
+    <section id="start">
+      <div><h2>تشغيل HeaderHound</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0">v0.2.0</a></p></div>
+      <div>
+        <p>استخدم Python 3.10 أو أحدث وخادمًا محليًا تملكه على المنفذ 8000. تحظر الأداة العناوين المحلية افتراضيًا. يسمح هذا المثال بالاتصال بالخادم المحلي ويمنع تتبّع التحويلات. استخدمه فقط في بيئة اختبار تملكها.</p>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>الطرفية</bdi></div>
+          <pre dir="ltr"><code><span class="command">python -m pip install headerhound==0.2.0</span>
+<span class="command">headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</span></code></pre>
+        </div>
+        <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.2.0">اقرأ التوثيق ↗</a>
+        <details>
+          <summary>كيف أراجع ترويسات CSP وHSTS؟</summary>
+          <p>على صفحة <bdi>HTTPS</bdi>، راجع سياسة أمان المحتوى <bdi>(CSP)</bdi>. إذا أرسل الخادم <bdi>Content-Security-Policy-Report-Only</bdi> وحدها، يسجّل المتصفح المخالفات دون فرض السياسة. وفي ترويسة <bdi>Strict-Transport-Security</bdi>، تعني القيمة <bdi>max-age=0</bdi> حذف قاعدة <bdi>HSTS</bdi> التي حفظها المتصفح لهذا المضيف.</p>
+        </details>
+      </div>
+    </section>
+    <section id="action">
+      <div><h2>GitHub Actions</h2></div>
+      <div>
+        <p>احفظ نسخة منزوعة البيانات الحساسة بالتنسيق الموضح أعلاه داخل المشروع. سمّ الملف report.json. يقرأ الإجراء الملف محليًا ويتطلب الترويسات الأصلية بعد تنقيحها، فلا تستخدم تقرير نتائج الأداة بدلًا منها. استبعد ملفات الارتباط والرموز والروابط الخاصة.</p>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>GitHub Actions · YAML</bdi></div>
+          <pre dir="ltr"><code>- uses: m-ramadan-sec/headerhound-action@v1.0.1
+  with:
+    report: report.json
+    min-score: &quot;80&quot;</code></pre>
+        </div>
+        <a href="https://github.com/marketplace/actions/headerhound-snapshot-audit">GitHub Marketplace ↗</a>
+        <details>
+          <summary>ماذا تعني نتيجة 100؟</summary>
+          <p>يحصل المثال المرفق على 100 رغم غياب توجيهي base-uri وobject-src. راجع كل ملاحظة في سياقها.</p>
+          <a href="https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.1/example.json">example.json</a>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a class="owner" href="https://www.moramadan.com/" dir="rtl"><img src="/mark.svg" width="25" height="25" alt="">يدير المشروع محمد رمضان</a>
+    <nav aria-label="روابط إضافية">
+      <a href="https://linkmeter.moramadan.com/ar/">LinkMeter</a>
+      <a href="https://sarif.moramadan.com/ar/">SARIF Rootcheck</a>
+      <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.2.0/LICENSE">MIT</a>
+      <a href="https://github.com/m-ramadan-sec/headerhound/blob/main/SECURITY.md">الأمان</a>
+      <a href="/type/NOTICE.txt">الخطوط</a>
+      <a href="/brands/NOTICE.txt">حقوق الأيقونات</a>
+    </nav>
+  </footer>
+</body>
+</html>
