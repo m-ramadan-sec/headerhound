@@ -6,7 +6,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <title>HeaderHound — HTTP security header checker for the command line</title>
-  <meta name="description" content="Check HTTP security headers on an authorized URL with a Python CLI. Review redirects and export JSON, or audit a saved response offline in GitHub Actions.">
+  <meta name="description" content="Check HTTP security headers and export JSON with HeaderHound, a Python CLI maintained by Mohamed Ramadan. Audit saved responses offline in GitHub Actions.">
+  <link rel="author" href="https://github.com/m-ramadan-sec">
   <link rel="canonical" href="https://headerhound.moramadan.com/">
   <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
   <link rel="alternate" hreflang="ar" href="https://headerhound.moramadan.com/ar.html">
@@ -26,7 +27,7 @@
   <link rel="stylesheet" href="site.css">
   <meta property="og:site_name" content="HeaderHound">
   <meta property="og:title" content="HeaderHound — HTTP security header checker for the command line">
-  <meta property="og:description" content="Check HTTP security headers on an authorized URL with a Python CLI. Review redirects and export JSON, or audit a saved response offline in GitHub Actions.">
+  <meta property="og:description" content="Check HTTP security headers and export JSON with HeaderHound, a Python CLI maintained by Mohamed Ramadan. Audit saved responses offline in GitHub Actions.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://headerhound.moramadan.com/">
   <meta property="og:locale" content="en_US">
@@ -38,7 +39,7 @@
   <meta property="og:image:alt" content="HeaderHound — Check HTTP security headers">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="HeaderHound — HTTP security header checker for the command line">
-  <meta name="twitter:description" content="Check HTTP security headers on an authorized URL with a Python CLI. Review redirects and export JSON, or audit a saved response offline in GitHub Actions.">
+  <meta name="twitter:description" content="Check HTTP security headers and export JSON with HeaderHound, a Python CLI maintained by Mohamed Ramadan. Audit saved responses offline in GitHub Actions.">
   <meta name="twitter:image" content="https://headerhound.moramadan.com/preview-en.png">
   <meta name="twitter:image:alt" content="HeaderHound — Check HTTP security headers">
   <script type="application/ld+json">{
@@ -52,13 +53,16 @@
         "inLanguage": [
           "en",
           "ar"
-        ]
+        ],
+        "publisher": {
+          "@id": "https://www.moramadan.com/#person"
+        }
       },
       {
         "@type": "WebPage",
         "name": "HeaderHound — HTTP security header checker for the command line",
         "url": "https://headerhound.moramadan.com/",
-        "description": "Check HTTP security headers on an authorized URL with a Python CLI. Review redirects and export JSON, or audit a saved response offline in GitHub Actions.",
+        "description": "Check HTTP security headers and export JSON with HeaderHound, a Python CLI maintained by Mohamed Ramadan. Audit saved responses offline in GitHub Actions.",
         "isPartOf": {
           "@id": "https://headerhound.moramadan.com/#site"
         },
@@ -84,15 +88,24 @@
           "priceCurrency": "USD"
         },
         "maintainer": {
-          "@type": "Person",
-          "name": "Mohamed Ramadan",
-          "url": "https://www.moramadan.com/"
+          "@id": "https://www.moramadan.com/#person"
         },
         "@id": "https://headerhound.moramadan.com/#software",
         "inLanguage": "en",
         "isAccessibleForFree": true,
         "installUrl": "https://pypi.org/project/headerhound/0.2.0/",
         "softwareRequirements": "Python 3.10+"
+      },
+      {
+        "@type": "Person",
+        "@id": "https://www.moramadan.com/#person",
+        "name": "Mohamed Ramadan",
+        "alternateName": [
+          "محمد رمضان",
+          "m-ramadan-sec"
+        ],
+        "url": "https://www.moramadan.com/",
+        "sameAs": "https://github.com/m-ramadan-sec"
       }
     ]
   }</script>
@@ -169,7 +182,7 @@ headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</
     </section>
   </main>
   <footer>
-    <a class="owner" href="https://www.moramadan.com/" dir="ltr"><img src="mark.svg" width="25" height="25" alt="">Mohamed Ramadan</a>
+    <a class="owner" href="https://www.moramadan.com/" dir="ltr"><img src="mark.svg" width="25" height="25" alt="">Maintained by Mohamed Ramadan</a>
     <nav aria-label="Footer">
       <a href="https://linkmeter.moramadan.com/">LinkMeter</a>
       <a href="https://sarif.moramadan.com/">SARIF Rootcheck</a>

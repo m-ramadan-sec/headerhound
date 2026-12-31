@@ -6,7 +6,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <title>HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر</title>
-  <meta name="description" content="افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.">
+  <meta name="description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
+  <link rel="author" href="https://github.com/m-ramadan-sec">
   <link rel="canonical" href="https://headerhound.moramadan.com/ar.html">
   <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
   <link rel="alternate" hreflang="ar" href="https://headerhound.moramadan.com/ar.html">
@@ -26,7 +27,7 @@
   <link rel="stylesheet" href="site.css">
   <meta property="og:site_name" content="HeaderHound">
   <meta property="og:title" content="HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر">
-  <meta property="og:description" content="افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.">
+  <meta property="og:description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://headerhound.moramadan.com/ar.html">
   <meta property="og:locale" content="ar_EG">
@@ -38,7 +39,7 @@
   <meta property="og:image:alt" content="HeaderHound — افحص ترويسات أمان HTTP">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر">
-  <meta name="twitter:description" content="افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.">
+  <meta name="twitter:description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
   <meta name="twitter:image" content="https://headerhound.moramadan.com/preview-ar.png">
   <meta name="twitter:image:alt" content="HeaderHound — افحص ترويسات أمان HTTP">
   <script type="application/ld+json">{
@@ -52,13 +53,16 @@
         "inLanguage": [
           "en",
           "ar"
-        ]
+        ],
+        "publisher": {
+          "@id": "https://www.moramadan.com/#person"
+        }
       },
       {
         "@type": "WebPage",
         "name": "HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر",
         "url": "https://headerhound.moramadan.com/ar.html",
-        "description": "افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.",
+        "description": "افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.",
         "isPartOf": {
           "@id": "https://headerhound.moramadan.com/#site"
         },
@@ -84,15 +88,24 @@
           "priceCurrency": "USD"
         },
         "maintainer": {
-          "@type": "Person",
-          "name": "Mohamed Ramadan",
-          "url": "https://www.moramadan.com/"
+          "@id": "https://www.moramadan.com/#person"
         },
         "@id": "https://headerhound.moramadan.com/#software",
         "inLanguage": "en",
         "isAccessibleForFree": true,
         "installUrl": "https://pypi.org/project/headerhound/0.2.0/",
         "softwareRequirements": "Python 3.10+"
+      },
+      {
+        "@type": "Person",
+        "@id": "https://www.moramadan.com/#person",
+        "name": "Mohamed Ramadan",
+        "alternateName": [
+          "محمد رمضان",
+          "m-ramadan-sec"
+        ],
+        "url": "https://www.moramadan.com/",
+        "sameAs": "https://github.com/m-ramadan-sec"
       }
     ]
   }</script>
@@ -169,7 +182,7 @@ headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</
     </section>
   </main>
   <footer>
-    <a class="owner" href="https://www.moramadan.com/" dir="ltr"><img src="mark.svg" width="25" height="25" alt="">Mohamed Ramadan</a>
+    <a class="owner" href="https://www.moramadan.com/" dir="rtl"><img src="mark.svg" width="25" height="25" alt="">يدير المشروع محمد رمضان</a>
     <nav aria-label="روابط إضافية">
       <a href="https://linkmeter.moramadan.com/ar.html">LinkMeter</a>
       <a href="https://sarif.moramadan.com/ar.html">SARIF Rootcheck</a>
