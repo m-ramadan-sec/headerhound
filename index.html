@@ -89,7 +89,10 @@
           "url": "https://www.moramadan.com/"
         },
         "@id": "https://headerhound.moramadan.com/#software",
-        "inLanguage": "en"
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "installUrl": "https://pypi.org/project/headerhound/0.2.0/",
+        "softwareRequirements": "Python 3.10+"
       }
     ]
   }</script>
@@ -136,19 +139,23 @@ XFO_MISSING</pre>
       </figure>
     </section>
     <section id="start">
-      <div><h2>Run the CLI</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0">v0.2.0</a></p></div>
+      <div><h2>Run HeaderHound</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0">v0.2.0</a></p></div>
       <div>
         <p>Use Python 3.10+ and a local web server you control on port 8000. The CLI blocks local addresses by default. This example permits your local server and disables redirects. Use it only in your own test environment.</p>
         <pre><code>python -m pip install headerhound==0.2.0
 headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</code></pre>
         <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.2.0">Read the documentation ↗</a>
+        <details>
+          <summary>What should I check in CSP and HSTS?</summary>
+          <p>On an HTTPS page, check whether the server sends only Content-Security-Policy-Report-Only. That header reports violations without enforcing the policy. In Strict-Transport-Security, max-age=0 tells the browser to remove the HSTS rule it learned for this host.</p>
+        </details>
       </div>
     </section>
     <section id="action">
       <div><h2>GitHub Actions</h2></div>
       <div>
         <p>Save a sanitized snapshot in the format shown above in your checkout. Use the name report.json. The Action reads it offline. The CLI output is a findings report and cannot be used as this snapshot. Exclude cookies, tokens and private URLs.</p>
-        <pre><code>- uses: m-ramadan-sec/headerhound-action@v1.0.0
+        <pre><code>- uses: m-ramadan-sec/headerhound-action@v1.0.1
   with:
     report: report.json
     min-score: &quot;80&quot;</code></pre>
@@ -156,7 +163,7 @@ headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</
         <details>
           <summary>How should I read a score of 100?</summary>
           <p>The bundled example scores 100, yet the report still flags missing base-uri and object-src directives. Read each finding in context.</p>
-          <a href="https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.0/example.json">example.json</a>
+          <a href="https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.1/example.json">example.json</a>
         </details>
       </div>
     </section>

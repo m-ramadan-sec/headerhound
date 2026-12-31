@@ -89,7 +89,10 @@
           "url": "https://www.moramadan.com/"
         },
         "@id": "https://headerhound.moramadan.com/#software",
-        "inLanguage": "en"
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "installUrl": "https://pypi.org/project/headerhound/0.2.0/",
+        "softwareRequirements": "Python 3.10+"
       }
     ]
   }</script>
@@ -136,19 +139,23 @@ XFO_MISSING</pre>
       </figure>
     </section>
     <section id="start">
-      <div><h2>التشغيل المحلي</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0">v0.2.0</a></p></div>
+      <div><h2>تشغيل HeaderHound</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0">v0.2.0</a></p></div>
       <div>
         <p>استخدم Python 3.10 أو أحدث وخادمًا محليًا تملكه على المنفذ 8000. تحظر الأداة العناوين المحلية افتراضيًا. يسمح هذا المثال بالاتصال بالخادم المحلي ويمنع تتبّع التحويلات. استخدمه فقط في بيئة اختبار تملكها.</p>
         <pre><code>python -m pip install headerhound==0.2.0
 headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</code></pre>
         <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.2.0">اقرأ التوثيق ↗</a>
+        <details>
+          <summary>كيف أراجع ترويسات CSP وHSTS؟</summary>
+          <p>على صفحة <bdi>HTTPS</bdi>، راجع سياسة أمان المحتوى <bdi>(CSP)</bdi>. إذا أرسل الخادم <bdi>Content-Security-Policy-Report-Only</bdi> وحدها، يسجّل المتصفح المخالفات دون فرض السياسة. وفي ترويسة <bdi>Strict-Transport-Security</bdi>، تعني القيمة <bdi>max-age=0</bdi> حذف قاعدة <bdi>HSTS</bdi> التي حفظها المتصفح لهذا المضيف.</p>
+        </details>
       </div>
     </section>
     <section id="action">
       <div><h2>GitHub Actions</h2></div>
       <div>
         <p>احفظ نسخة منزوعة البيانات الحساسة بالتنسيق الموضح أعلاه داخل المشروع. سمّ الملف report.json. يقرأ الإجراء الملف محليًا ويتطلب الترويسات الأصلية بعد تنقيحها، فلا تستخدم تقرير نتائج الأداة بدلًا منها. استبعد ملفات الارتباط والرموز والروابط الخاصة.</p>
-        <pre><code>- uses: m-ramadan-sec/headerhound-action@v1.0.0
+        <pre><code>- uses: m-ramadan-sec/headerhound-action@v1.0.1
   with:
     report: report.json
     min-score: &quot;80&quot;</code></pre>
@@ -156,7 +163,7 @@ headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</
         <details>
           <summary>ماذا تعني نتيجة 100؟</summary>
           <p>يحصل المثال المرفق على 100 رغم غياب توجيهي base-uri وobject-src. راجع كل ملاحظة في سياقها.</p>
-          <a href="https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.0/example.json">example.json</a>
+          <a href="https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.1/example.json">example.json</a>
         </details>
       </div>
     </section>
