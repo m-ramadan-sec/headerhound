@@ -1,0 +1,20 @@
+{
+  "target": "https://shop.example.test/",
+  "final_url": "https://shop.example.test/",
+  "status_code": 200,
+  "redirects": [],
+  "headers": {
+    "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'self'",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=()",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Embedder-Policy": "require-corp"
+  },
+  "cookies": [],
+  "cors": {},
+  "metadata": {"schema_version": "1.0", "analysis_mode": "passive"}
+}

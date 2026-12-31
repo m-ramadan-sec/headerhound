@@ -28,5 +28,8 @@ jobs:
         run: ruff check .
       - name: Check formatting
         run: ruff format --check .
+      - name: Check types
+        if: matrix.python-version == '3.13'
+        run: mypy src/headerhound --check-untyped-defs
       - name: Test
         run: pytest

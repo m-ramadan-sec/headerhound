@@ -1,0 +1,37 @@
+# Optional template. Replace the report and source paths with your own reviewed files.
+# Do not upload the synthetic sample as a finding in your repository.
+name: Compare HeaderHound reports
+on: workflow_dispatch
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the reviewed HeaderHound source revision
+        run: python -m pip install 'git+https://github.com/m-ramadan-sec/headerhound.git@46f6e4270f31eb5f4db5d0f257f148492a4e4a95'
+      - id: review
+        name: Compare sanitized reports offline
+        shell: bash
+        run: |
+          status=0
+          headerhound --baseline security/baseline.json --report security/current.json \
+            --config security/policy.json --format sarif --source security/current.json \
+            > "$RUNNER_TEMP/headerhound.sarif" || status=$?
+          if (( status > 1 )); then exit "$status"; fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: Publish reviewed findings
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/headerhound.sarif
+          category: headerhound
+      - name: Enforce baseline after upload
+        if: steps.review.outputs.status == '1'
+        run: exit 1

@@ -1,0 +1,14 @@
+{
+  "severity": {
+    "CSP_UNSAFE_EVAL": "high",
+    "COOKIE_HTTPONLY_MISSING": "medium"
+  },
+  "exceptions": [
+    {
+      "rule": "COEP_MISSING",
+      "target": "https://shop.example.test/",
+      "reason": "Allow the checkout widget during migration, tracked in WEB-42.",
+      "expires": "2027-03-01"
+    }
+  ]
+}
