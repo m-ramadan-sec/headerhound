@@ -118,3 +118,40 @@ def test_invalid_json_policy_fails_closed(tmp_path, text):
     path.write_text(text)
     with pytest.raises(ValueError):
         load_policy(path)
+
+
+def test_improvements_and_incomparable_responses():
+    from dataclasses import replace
+
+    old = result({"content-security-policy": "default-src 'unsafe-inline'"})
+    secure = result({"content-security-policy": "default-src 'unsafe-inline' 'nonce-x'"})
+    assert not regressions(old, secure)
+    assert not regressions(secure, secure)
+    for other in [replace(secure, target="https://other.test/"), replace(secure, status_code=500)]:
+        with pytest.raises(ValueError):
+            regressions(old, other)
+    allowed = result(
+        {"access-control-allow-origin": "null", "access-control-allow-credentials": "true"}
+    )
+    assert not regressions(allowed, result({"access-control-allow-origin": "null"}))
+
+
+def test_cookie_downgrade_and_cors_expansion():
+    old = result(
+        {"Vary": "Origin", "Access-Control-Allow-Methods": "GET"},
+        cookies=("sid=x; HttpOnly; Secure; SameSite=Strict",),
+    )
+    new = result(
+        {
+            "Access-Control-Allow-Origin": "https://fixture.test",
+            "Access-Control-Allow-Methods": "GET,POST",
+        },
+        cookies=("sid=y; HttpOnly; Secure; SameSite=Lax",),
+    )
+    assert {f.evidence for f in regressions(old, new)} == {
+        "set-cookie",
+        "access-control-allow-methods",
+        "vary",
+    }
+    assert differences(old, new)["cookie_attributes_changed"]
+    assert not regressions(new, old)

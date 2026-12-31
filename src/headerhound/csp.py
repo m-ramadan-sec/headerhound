@@ -56,6 +56,39 @@ def effective(policy: dict[str, list[str]], name: str) -> str:
     return base if base in policy else "default-src"
 
 
+def allows_inline(sources: set[str], *, script: bool) -> bool:
+    tokens = {v.lower() for v in sources}
+    return (
+        "'unsafe-inline'" in tokens
+        and not (script and "'strict-dynamic'" in tokens)
+        and not any(_TOKEN.fullmatch(s) for s in tokens)
+    )
+
+
+def restrictions(policy: dict[str, list[str]], name: str) -> set[str] | None:
+    """Compare only source lists with understood fallback semantics."""
+    key = (
+        name if name in {"frame-ancestors", "base-uri", "form-action"} else effective(policy, name)
+    )
+    if key not in policy:
+        return None
+    tokens = set(policy[key]) - {"'none'", "'report-sample'"}
+    if name.startswith(("script-", "style-")):
+        script = name.startswith("script-")
+        if not allows_inline(tokens, script=script):
+            tokens.discard("'unsafe-inline'")
+        if script and "'strict-dynamic'" in tokens:
+            tokens = {t for t in tokens if t.startswith("'")}
+    else:
+        # Nonces, hashes and inline keywords are script/style controls.
+        tokens = {
+            t
+            for t in tokens
+            if not _TOKEN.fullmatch(t) and t not in {"'unsafe-inline'", "'strict-dynamic'"}
+        }
+    return tokens
+
+
 def risks(value: str) -> list[Finding]:
     inline, evaluation, wildcards, broad = set(), set(), set(), set()
     for raw in value.split(","):
@@ -65,11 +98,7 @@ def risks(value: str) -> list[Finding]:
                 name = effective(policy, f"{kind}-src-{use}")
                 sources = {s.lower() for s in policy.get(name, [])}
                 dynamic = kind == "script" and "'strict-dynamic'" in sources
-                if (
-                    "'unsafe-inline'" in sources
-                    and not dynamic
-                    and not any(_TOKEN.fullmatch(s) for s in sources)
-                ):
+                if allows_inline(sources, script=kind == "script"):
                     inline.add(name)
                 if (
                     kind == "script"

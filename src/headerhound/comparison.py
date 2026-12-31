@@ -65,16 +65,12 @@ def _csp_widened(old: str, new: str) -> bool:
         "font-src",
         "media-src",
     ):
-
-        def sources(policy: dict[str, list[str]], key: str) -> set[str] | None:
-            if key not in {"frame-ancestors", "base-uri", "form-action"}:
-                key = csp.effective(policy, key)
-            if key not in policy:
-                return None
-            return set(policy[key]) - {"'none'", "'report-sample'"}
-
-        left, right = sources(before, name), sources(after, name)
-        if left is not None and (right is None or left < right):
+        left, right = csp.restrictions(before, name), csp.restrictions(after, name)
+        if left is None:
+            continue
+        if right is None:
+            return True
+        if left < right and right - left != {"'strict-dynamic'"}:
             return True
     return False
 
@@ -85,10 +81,10 @@ def _weaknesses(old: ScanResult, new: ScanResult) -> Iterator[str]:
         if a in values and b and (b not in values or values.index(a) > values.index(b)):
             yield name
     if old.transport and new.transport:
-        a, b = old.transport["hsts"], new.transport["hsts"]
-        if b["present"] and (
-            (a["max_age"] or 0) > (b["max_age"] or 0)
-            or (a["include_subdomains"] and not b["include_subdomains"])
+        past, current = old.transport["hsts"], new.transport["hsts"]
+        if current["present"] and (
+            (past["max_age"] or 0) > (current["max_age"] or 0)
+            or (past["include_subdomains"] and not current["include_subdomains"])
         ):
             yield "strict-transport-security"
     key = "content-security-policy"
@@ -105,6 +101,30 @@ def _weaknesses(old: ScanResult, new: ScanResult) -> Iterator[str]:
         and not old.cors["allow_credentials"]
     ):
         yield "access-control-allow-credentials"
+    if old.cors and new.cors:
+        for field in ("methods", "headers"):
+            previous = {v.lower() for v in old.cors["allow_" + field]}
+            active = {v.lower() for v in new.cors["allow_" + field]}
+            if previous and previous < active and "*" not in previous:
+                yield "access-control-allow-" + field
+        if old.cors["vary_origin"] and not new.cors["vary_origin"] and new.cors["allow_origin"]:
+            yield "vary"
+    # Compare only unambiguous cookie identities. Deletion is not a weakened flag.
+    ranks = {"none": 0, "lax": 1, "strict": 2}
+    old_names = Counter(c.name for c in old.cookies)
+    new_names = Counter(c.name for c in new.cookies)
+    previous_cookies = {c.name: c for c in old.cookies}
+    for cookie in new.cookies:
+        if old_names[cookie.name] != 1 or new_names[cookie.name] != 1:
+            continue
+        older = previous_cookies[cookie.name]
+        if (
+            older.samesite in ranks
+            and cookie.samesite in ranks
+            and ranks[older.samesite] > ranks[cookie.samesite]
+        ) or (not older.domain and cookie.domain):
+            yield "set-cookie"
+            break
     if "cache-control" in new.headers:
 
         def cache(r: ScanResult) -> set[str]:
@@ -121,6 +141,9 @@ def differences(reference: ScanResult, current: ScanResult) -> dict[str, object]
     return {
         "reference": reference.target,
         "target": current.target,
+        "cors_samples_changed": (reference.cors or {}).get("samples")
+        != (current.cors or {}).get("samples"),
+        "cookie_attributes_changed": set(reference.cookies) != set(current.cookies),
         "status_changed": reference.status_code != current.status_code,
         "headers_changed": sorted(
             k for k in TRACKED if reference.headers.get(k) != current.headers.get(k)
@@ -131,6 +154,10 @@ def differences(reference: ScanResult, current: ScanResult) -> dict[str, object]
 
 
 def regressions(old: ScanResult, new: ScanResult) -> list[Finding]:
+    if old.target != new.target:
+        raise ValueError("Compare reports for the same target.")
+    if 200 <= old.status_code < 300 and not 200 <= new.status_code < 300:
+        raise ValueError("Cannot compare a successful baseline with a non-2xx response.")
     if "?" in old.target or "?" in new.target:
         raise ValueError("Baseline targets must not include query strings.")
     if bool((old.cors or {}).get("samples")) != bool((new.cors or {}).get("samples")):

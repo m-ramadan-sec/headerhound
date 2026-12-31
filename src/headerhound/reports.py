@@ -72,6 +72,7 @@ def _restore(item: dict[str, Any]) -> ScanResult:
         or not all(_plain(k) and _plain(v) for k, v in headers.items())
         or not isinstance(redirects, list)
         or not isinstance(cookies, list)
+        or len(cookies) > 256
         or not all(_plain(url) for url in (target, final, *redirects))
         or item["metadata"]["schema_version"] != "1.0"
         or item["metadata"].get("analysis_mode", "passive")

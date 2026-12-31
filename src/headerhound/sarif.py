@@ -41,6 +41,7 @@ def sarif(reviews: list[Review], source: str, line: int) -> dict[str, Any]:
         # publish titles or evidence copied from responses to the code scanning API.
         route = route_id(review.report)
         seen = set()
+        regressions = set(review.regressions)
         ranks = list(Severity)
         findings = sorted(
             (*review.regressions, *review.report.findings),
@@ -48,7 +49,7 @@ def sarif(reviews: list[Review], source: str, line: int) -> dict[str, Any]:
             reverse=True,
         )
         for f in findings:
-            changed = f in review.regressions
+            changed = f in regressions
             if f.severity == Severity.INFO and not changed:
                 continue
             detail = f.evidence if f.code.startswith("BASELINE_") else ""
