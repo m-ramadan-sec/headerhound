@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Offline comparison of single and multi-route reports, including regressions that leave the score unchanged.
+- Explicit JSON policies for severity overrides and time-limited exceptions.
+- Local, rate-limited route checks and optional synthetic and null Origin tests.
+- SARIF 2.1.0 output, an upload workflow template and offline fixtures.
+
+### Changed
+
+- CSP checks use script and style fallbacks, nonce and hash syntax, and per-directive evidence.
+- Cookie prefix violations, invalid SameSite values, missing HttpOnly on persistent cookies and null CORS permissions can now reduce the score.
+- Mask URL queries and CSP nonces in reports. Do not replay received cookies on redirects.
+- Reassess historical observations with the same analyzer before comparing scores.
+
 ## [0.2.0] - 2026-09-07
 
 ### Added

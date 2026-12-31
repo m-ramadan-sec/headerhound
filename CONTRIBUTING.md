@@ -8,6 +8,7 @@ Thanks for improving a defensive security tool. Please keep changes narrowly sco
 python -m pip install -e '.[dev]'
 ruff check .
 ruff format --check .
+mypy src/headerhound --check-untyped-defs
 pytest
 ```
 

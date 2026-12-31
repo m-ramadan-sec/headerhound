@@ -5,8 +5,8 @@ This is a guide, not a promise. Work is prioritized by validated user need and m
 ## Near term
 
 - Add fixtures for real-world header syntax and expand browser-compatibility tests.
-- Document score rationale and provide a documented configuration file for organization-specific policy baselines.
-- Add optional SARIF output only if it provides clear CI value.
+- Extend comparison coverage for multiple simultaneous CSP policies.
+- Explore distinct SARIF source locations for each route in a batch.
 
 ## Later
 

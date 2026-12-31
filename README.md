@@ -5,27 +5,77 @@
 [![CI](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml/badge.svg)](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Check the security headers on one authorized URL. HeaderHound follows a bounded redirect chain and returns a terminal table or JSON report.
+Catch changes in HTTP security headers before deployment. Compare two saved reports offline, check a single authorized response, or test a short list of routes on a local development server. Get a terminal summary, JSON or SARIF 2.1.0.
 
 It is intended for systems you own or are authorized to assess. It does not crawl, exploit vulnerabilities, fuzz endpoints, or perform destructive actions.
 
-## Install
+## Try the current source
 
-HeaderHound requires Python 3.10 or newer. Install the published package from PyPI with `pip` or `pipx`.
+Python 3.10 or newer is required. The baseline, local integration checks, policy and SARIF options below are on `main` (0.3.0.dev0). [PyPI 0.2.0](https://pypi.org/project/headerhound/0.2.0/) and the separately versioned [Snapshot Audit Action](https://github.com/m-ramadan-sec/headerhound-action) have different capabilities.
+
+In a virtual environment, run this offline example from a checkout. Installation may need network access.
 
 ```bash
-python -m pip install --upgrade headerhound
-# or, for an isolated command-line application:
-pipx install headerhound
+git clone https://github.com/m-ramadan-sec/headerhound.git
+cd headerhound
+python -m pip install .
+headerhound --report examples/current.json --baseline examples/baseline.json
 ```
 
-For an unreleased source checkout, use `python -m pip install .` instead.
+Both synthetic responses score 100. The current response cuts HSTS from 63,072,000 to 31,536,000 seconds. Both values clear the scoring threshold, but the command returns **1** and reports `BASELINE_HEADER_WEAKENED`. Swap the two paths to check the improvement and get **0**.
 
-## Packaging and distribution
+## CI and local testing
 
-The [GitHub release](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0) identifies the tagged source. Download the wheel and source distribution from [PyPI](https://pypi.org/project/headerhound/0.2.0/#files). The release workflow uses PyPI Trusted Publishing with GitHub Actions OIDC.
+### Compare reports
 
-## Usage
+Save a reviewed run with `--json`. Supply it as `--baseline` alongside a new scan, or compare two saved CLI reports without sending any requests.
+
+```bash
+headerhound --report examples/baseline.json --json > before.json
+headerhound --report examples/current.json --json > after.json
+headerhound --report after.json --baseline before.json --config examples/policy.json --json
+```
+
+- **0** means the selected gates passed. **1** means a regression or threshold failure. **2** means invalid input, a failed request or an incomparable baseline. Check exit codes before consuming redirected output.
+- The CLI reassesses raw observations under the current rules. It ignores saved scores, finding descriptions and previous exceptions. Both reports must cover the same unique targets with the same CORS sampling mode. Query strings are redacted, so query-bearing targets cannot be baseline keys.
+- The gate checks removed [protection headers](src/headerhound/comparison.py), new or escalated actionable findings, shorter HSTS, lost subdomain coverage, selected policy relaxations, cookie scope and SameSite changes, and CORS changes. Removing a server banner is fine. Adding a different but equally scoped CSP host is not an ordered change.
+- JSON input uses the CLI schema 1.0, up to 8 MiB and 32 reports with up to 256 cookies per response. The example files keep only the observations needed for replay. Keep baseline files and policy changes under review.
+
+### Check routes on a development server
+
+Start your own application and edit [routes.txt](examples/routes.txt) to match its read-only test routes. The first route is the reference for the differences section.
+
+```bash
+headerhound --urls examples/routes.txt --allow-private --min-interval 0.5 --json
+headerhound http://127.0.0.1:8000/ --allow-private --check-cors
+```
+
+`--urls` and `--check-cors` can be combined. Both require an explicit port on literal `127.0.0.1` or `[::1]`. A list accepts 1–32 distinct URLs on one origin. Blank lines and lines starting with `#` are ignored. No queries, fragments, redirects, disabled TLS verification or concurrency. Requests start at least 0.2 seconds apart. A non-2xx result stops the local check.
+
+The default sends one GET per local route. `--check-cors` adds two GETs, one with `Origin: https://headerhound.invalid` and one with `Origin: null`. The CLI sends no authentication data and does not replay cookies. A matching origin with credentials enabled has high severity. A match can also reflect a fixed allowlist. A non-match does not prove access is restricted. The check does not simulate browser cookies, preflights or authenticated data access.
+
+### Configure a gate
+
+Pass `--config examples/policy.json` explicitly. The [sample policy](examples/policy.json) shows both settings. Config and URL list files must be UTF-8 and at most 64 KiB each.
+
+- `severity` maps [rule IDs](src/headerhound/policy.py) to `info`, `low`, `medium` or `high`. Levels control `--fail-on` and SARIF. They do not alter score deductions or waive regressions.
+- Each exception needs a rule ID, a nonempty reason and an ISO date. It stops applying at **00:00 UTC on the expiry date**. Use an exact `target` to scope it to one route. Without a target it applies to every route.
+- Active exceptions exclude matching findings from scoring, gates and SARIF. Applied exceptions appear in terminal and JSON output. A missing header may trigger both its own rule and a separate baseline rule. Review both before accepting a change.
+
+### GitHub code scanning
+
+```bash
+headerhound --report examples/current.json --baseline examples/baseline.json \
+  --format sarif --source examples/current.json --line 8 > headerhound.sarif
+```
+
+The example still exits 1. Inspect the report locally. For real results, point `--source` at a tracked repository-relative file that owns the policy or route definition. `--line` defaults to 1. All findings use that location. A response cannot identify the responsible source line automatically.
+
+[The optional workflow](examples/code-scanning.yml) shows how to upload SARIF before enforcing the gate. Replace the file paths with your own reviewed inputs. Use it only in a repository with code scanning enabled and permission to upload results. The CLI never uploads results itself.
+
+Each result uses a stable rule ID and a route fingerprint. Match it to the local JSON `route_id`. SARIF omits raw URLs, cookie names, response values and exception reasons. Repeated findings of the same rule on one route use the highest severity. Header-level regressions retain the affected header name. Treat fingerprints as linkable identifiers.
+
+## Single-response checks
 
 For a local test, use a server you control on port 8000. Loopback addresses are blocked by default. Limit the exception to this local command and keep redirects off.
 
@@ -39,32 +89,32 @@ For a public HTTPS service you are authorized to review, substitute its address 
 headerhound https://staging.example.com --json --min-score 80 --fail-on high
 ```
 
-Exit status is `0` for a completed scan and `2` for invalid input or retrieval failure. JSON errors are written to standard error as `{"error": "..."}`.
+JSON runtime errors are written to standard error.
 Use `--fail-under SCORE` to return exit status `1` when a completed scan is below a chosen CI threshold.
 `--min-score` is an alias for `--fail-under`; `--fail-on low|medium|high` returns `1` when a finding meets that severity.
 
 ## Checks
 
-HeaderHound assesses the presence and selected high-signal weak configurations of:
+HeaderHound checks the following response policies and signals.
 
-- `Content-Security-Policy` — including report-only mode, no `default-src`, wildcard sources, `unsafe-inline`, and `unsafe-eval`
+- `Content-Security-Policy` — including report-only mode, no `default-src`, wildcards, broad script sources, effective inline rules and dynamic evaluation. Script and style checks account for directive fallback, nonce and hash syntax, and script `strict-dynamic`
 - `Strict-Transport-Security` — HTTPS-only evaluation, invalid/disabled values, and short `max-age`
 - `X-Content-Type-Options` and `X-Frame-Options`
 - `Referrer-Policy` and `Permissions-Policy`
 - `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, and `Cross-Origin-Embedder-Policy`
-- `Set-Cookie` attributes without exposing cookie values: `Secure`, `HttpOnly`, `SameSite`, parent-domain scope, and long lifetimes
+- `Set-Cookie` attributes without exposing cookie values: `Secure`, `HttpOnly`, `SameSite`, `__Host-` and `__Secure-` prefixes, parent-domain scope and long lifetimes
 - Passive CORS policy (`Access-Control-Allow-*`), including wildcard origin/method/header settings
 - HTTP-to-HTTPS redirects, HSTS `max-age`, `includeSubDomains`, and `preload`
 - Technology disclosure headers (`Server`, `X-Powered-By`, and ASP.NET version headers)
 - Conservative cache signals when a response sets a session-like cookie
 
-The score begins at 100 and subtracts the deduction attached to each finding in the report. It is deterministic and explainable, but it is a prioritization aid—not a compliance result or a substitute for application-specific review.
+The score starts at 100 and subtracts each active deduction, with a floor of zero. Use it to prioritize review. A score of 100 does not establish compliance or application security.
 
 ## JSON output
 
-JSON output has stable top-level `target`, `final_url`, `status`, `score`, `grade`, `headers`, `cookies`, `cors`, `transport`, `findings`, and `metadata` sections. The report omits raw `Set-Cookie` values. Review URLs and other response fields before sharing a report.
+JSON output has stable top-level `target`, `final_url`, `status`, `score`, `grade`, `headers`, `cookies`, `cors`, `transport`, `findings`, and `metadata` sections. The report omits raw `Set-Cookie` values and masks CSP nonces and URL queries. JSON and terminal output can still contain hostnames, paths, cookie names, custom headers and exception reasons. Review before sharing.
 
-CORS and cache findings are passive configuration signals. HeaderHound does not send probing origins, credentials, exploit payloads, or destructive requests.
+CORS checks are passive unless you explicitly opt into the loopback integration test.
 
 ## GitHub Actions integration
 
@@ -105,24 +155,27 @@ Use a repository variable rather than a secret for a normal staging URL. Do not 
 - By default, targets resolving to loopback, private, link-local, multicast, reserved, or unspecified addresses are rejected. Use `--allow-private` only on systems you are authorized to scan.
 - TLS certificates are verified by default. `--insecure` exists only for authorized diagnostic use.
 - The default timeout is 10 seconds, redirects are limited to 5, and the client disables environment proxy settings. Each redirect target is rechecked against the public-address policy.
-- One request is made per invocation. `--min-interval` is available for integrations which reuse the client.
+- The single-response mode follows permitted redirects. The minimum interval applies to each request, including redirect hops.
 
 Private-address filtering is a useful guardrail, not a complete SSRF defense against DNS rebinding or hostile networks. Run scans from a suitably restricted network when targets may be untrusted.
 
 ## Architecture
 
 ```text
-CLI → URL validation / target policy → bounded HTTP client → header analyzer → table or JSON renderer
+CLI → saved observations or bounded HTTP client → analyzer → policy and baseline → table, JSON or SARIF
 ```
 
 - `safety.py`: URL validation and conservative public-target policy
 - `client.py`: timeouts, redirect bound, TLS policy, and retrieval errors
-- `analyzer.py`: pure, testable header checks and score calculation
-- `output.py`: dependency-free terminal and JSON reports
+- `analyzer.py`, `csp.py` and `local.py` implement checks and scoring.
+- `reports.py`, `comparison.py` and `policy.py` handle offline review.
+- `output.py` and `sarif.py` render the reports.
 
 ## Limitations
 
-HeaderHound evaluates one response (while reporting the redirect chain). It cannot determine whether headers are consistent on every route, whether a reflected CORS origin is authorized, whether a CSP is compatible with the application, whether TLS configuration is strong, or whether application behavior is secure. DNS-rebinding resistance also requires egress controls. Security headers are defense in depth.
+Only the specified routes are checked. The analyzer inspects the final response on a redirect chain. It cannot infer application permissions, evaluate TLS strength or prove the absence of security issues. Nonce and hash checks evaluate source syntax only. They do not verify entropy or match page content. Multiple CSP policies are inspected individually. The comparator does not compute their full intersection or order every possible policy rewrite. Prefix checks conservatively require HTTPS even in local development.
+
+References include [CSP Level 3](https://www.w3.org/TR/CSP3/), [Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie), [Fetch CORS](https://fetch.spec.whatwg.org/#http-cors-protocol) and [GitHub SARIF support](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support).
 
 ## Release process
 
@@ -134,6 +187,7 @@ Maintainers run tests, linting, formatting, `python -m build`, and `python -m tw
 python -m pip install -e '.[dev]'
 ruff check .
 ruff format --check .
+mypy src/headerhound --check-untyped-defs
 pytest
 ```
 
