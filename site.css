@@ -118,3 +118,20 @@ footer .owner:hover{text-decoration:underline}
 .snippet code:has(.command){display:flex;flex-direction:column;white-space:normal}
 @media(max-width:535px){.snippet pre{font-size:13px;padding-inline:12px}}
 @media(prefers-color-scheme:dark){.snippet{--code-bg:#181a1d;--code-ink:#f1f2f4;--code-edge:#383d43;--code-accent:#ffad91}}
+
+.comparison figcaption{display:flex;flex-wrap:wrap;gap:.3em}
+.comparison .score{direction:ltr;gap:.6em;align-items:baseline;font-size:18px}
+.comparison .score strong{font-size:clamp(46px,5vw,68px);font-variant-numeric:tabular-nums}
+.comparison .score strong span{font:400 .68em/1 system-ui;color:inherit;vertical-align:10%}
+.comparison th,.comparison td{font:500 15px/1.45 "Source Sans 3","IBM Plex Sans Arabic",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.comparison th:not(:first-child){text-align:end}
+.comparison tbody tr:first-child td:last-child{color:var(--red);font-weight:600}
+.comparison a{font-size:16px}
+[lang=ar] .comparison .score{justify-content:flex-end}
+[lang=ar] .comparison th[dir=ltr]{text-align:right}
+section{scroll-margin-top:14px}
+#action details{margin-top:18px}
+@media(max-width:440px){
+ header nav{gap:6px 12px;font-size:14px}
+ .comparison th,.comparison td{font-size:14px}
+}

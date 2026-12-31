@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر</title>
-  <meta name="description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
+  <meta name="description" content="قارن ترويسات أمان HTTP وراجع سياسة المحتوى وملفات الارتباط وصدّر تقارير SARIF إلى GitHub مع HeaderHound، أداة مفتوحة المصدر يديرها محمد رمضان.">
   <link rel="author" href="https://github.com/m-ramadan-sec">
   <link rel="canonical" href="https://headerhound.moramadan.com/ar/">
   <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
@@ -28,7 +28,7 @@
   <script src="/copy.js" defer></script>
   <meta property="og:site_name" content="HeaderHound">
   <meta property="og:title" content="HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر">
-  <meta property="og:description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
+  <meta property="og:description" content="قارن ترويسات أمان HTTP وراجع سياسة المحتوى وملفات الارتباط وصدّر تقارير SARIF إلى GitHub مع HeaderHound، أداة مفتوحة المصدر يديرها محمد رمضان.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://headerhound.moramadan.com/ar/">
   <meta property="og:locale" content="ar_EG">
@@ -40,7 +40,7 @@
   <meta property="og:image:alt" content="HeaderHound — افحص ترويسات أمان HTTP">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر">
-  <meta name="twitter:description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
+  <meta name="twitter:description" content="قارن ترويسات أمان HTTP وراجع سياسة المحتوى وملفات الارتباط وصدّر تقارير SARIF إلى GitHub مع HeaderHound، أداة مفتوحة المصدر يديرها محمد رمضان.">
   <meta name="twitter:image" content="https://headerhound.moramadan.com/preview-ar.png">
   <meta name="twitter:image:alt" content="HeaderHound — افحص ترويسات أمان HTTP">
   <script type="application/ld+json">{
@@ -63,7 +63,7 @@
         "@type": "WebPage",
         "name": "HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر",
         "url": "https://headerhound.moramadan.com/ar/",
-        "description": "افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.",
+        "description": "قارن ترويسات أمان HTTP وراجع سياسة المحتوى وملفات الارتباط وصدّر تقارير SARIF إلى GitHub مع HeaderHound، أداة مفتوحة المصدر يديرها محمد رمضان.",
         "isPartOf": {
           "@id": "https://headerhound.moramadan.com/#site"
         },
@@ -76,9 +76,9 @@
         "@type": "SoftwareApplication",
         "name": "HeaderHound",
         "url": "https://headerhound.moramadan.com/",
-        "description": "افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.",
+        "description": "قارن ترويسات أمان HTTP وراجع سياسة المحتوى وملفات الارتباط وصدّر تقارير SARIF إلى GitHub مع HeaderHound، أداة مفتوحة المصدر يديرها محمد رمضان.",
         "image": "https://headerhound.moramadan.com/icons/app-512.png",
-        "softwareVersion": "0.2.0",
+        "softwareVersion": "0.3.0",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Cross-platform",
         "license": "https://opensource.org/license/mit",
@@ -94,8 +94,15 @@
         "@id": "https://headerhound.moramadan.com/#software",
         "inLanguage": "en",
         "isAccessibleForFree": true,
-        "installUrl": "https://pypi.org/project/headerhound/0.2.0/",
-        "softwareRequirements": "Python 3.10+"
+        "installUrl": "https://pypi.org/project/headerhound/0.3.0/",
+        "softwareRequirements": "Python 3.10+",
+        "featureList": [
+          "مقارنة التقارير دون اتصال",
+          "مراجعة سياسات المحتوى وملفات الارتباط",
+          "اختبار المسارات وCORS محليًا",
+          "استثناءات محددة المدة",
+          "تصدير SARIF 2.1.0"
+        ]
       },
       {
         "@type": "Person",
@@ -116,6 +123,7 @@
     <a href="/ar/" class="brand" dir="ltr"><img alt="" width="46" height="46" src="/mark.svg">HeaderHound</a>
     <nav aria-label="القائمة الرئيسية">
       <a class="wide" href="#start">التثبيت</a>
+      <a class="wide" href="#compare">المقارنة</a>
       <a class="wide" href="#action">GitHub Actions</a>
       <a href="/" lang="en">English</a>
       <a class="gh" href="https://github.com/m-ramadan-sec/headerhound" aria-label="GitHub"><img alt="" width="22" height="22" src="/brands/github.svg"><span>GitHub</span></a>
@@ -124,72 +132,110 @@
   <main>
     <section class="intro">
       <div>
-        <div class="byline" dir="ltr"><img alt="" width="22" height="22" src="/brands/python.svg"> Python 3.10+ · v0.2.0 · MIT</div>
+        <div class="byline" dir="ltr"><img alt="" width="22" height="22" src="/brands/python.svg"> Python 3.10+ · v0.3.0 · MIT</div>
         <h1>افحص ترويسات <em>أمان HTTP.</em></h1>
-        <p>نفّذ أمرًا واحدًا على رابط تملكه. تتبّع التحويلات واعرف ترويسات الأمان الغائبة واحفظ تقرير JSON للمراجعة القادمة.</p>
+        <p>قارن استجابة الخادم بالإصدار السابق. اعرف أيّ الترويسات تغيّرت، وتأثير كل تغيير، وكيف تعالجه قبل النشر.</p>
         <div class="actions">
           <a href="#start">تثبيت HeaderHound</a>
-          <a href="https://pypi.org/project/headerhound/0.2.0/">PyPI ↗</a>
+          <a href="https://pypi.org/project/headerhound/0.3.0/">PyPI ↗</a>
         </div>
       </div>
-      <figure>
-        <figcaption>تدقيق محلي · استجابة HTTPS بلا ترويسات</figcaption>
-        <div class="score"><bdi dir="ltr"><strong>29</strong> / 100</bdi><span>9 ملاحظات · التقييم F</span></div>
-        <table aria-label="بعض الملاحظات"><tbody><tr><th scope="row" dir="ltr">Content-Security-Policy</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">Strict-Transport-Security</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">X-Frame-Options</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">Referrer-Policy</th><td>غائب</td></tr></tbody></table>
-        <details>
-          <summary>اعرض المدخلات والقواعد التسع</summary>
-          <div class="snippet">
-            <div class="snippet-bar"><bdi>JSON</bdi></div>
-            <pre dir="ltr"><code>{"scheme":"https","status":200,"headers":{}}</code></pre>
-          </div>
-          <div class="snippet">
-            <div class="snippet-bar"><bdi>النتيجة</bdi></div>
-            <pre dir="ltr"><code>COEP_MISSING
-COOP_MISSING
-CORP_MISSING
-CSP_MISSING
-HSTS_MISSING
-PERMISSIONS_POLICY_MISSING
-REFERRER_POLICY_MISSING
-XCTO_MISSING_OR_WEAK
-XFO_MISSING</code></pre>
-          </div>
-        </details>
-        <p>جزء من نتائج فحص عيّنة تجريبية محلية باستخدام GitHub Action. لم تصل النتيجة للحد المطلوب وهو 80.</p>
+      <figure class="comparison">
+        <figcaption>مثال على المقارنة <span aria-hidden="true">·</span> <bdi>Strict-Transport-Security</bdi></figcaption>
+        <div class="score"><bdi dir="ltr"><strong>730 <span aria-hidden="true">→</span> 365</strong></bdi> يومًا</div>
+        <table aria-label="مقارنة مدة HSTS">
+          <thead><tr><th scope="col">الفحص</th><th scope="col">السابق</th><th scope="col">الحالي</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" dir="ltr">max-age</th><td>63,072,000</td><td>31,536,000</td></tr>
+            <tr><th scope="row">النتيجة</th><td><bdi>100/100</bdi></td><td><bdi>100/100</bdi></td></tr>
+          </tbody>
+        </table>
+        <p>حصل التقريران على الدرجة الكاملة، لكن المدة التي يلتزم فيها المتصفح باستخدام HTTPS انخفضت للنصف. لذلك يفشل فحص المقارنة ويُرجع الرمز 1.</p>
+        <a href="#compare">جرّب المثال ↓</a>
       </figure>
     </section>
     <section id="start">
-      <div><h2>تشغيل HeaderHound</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0">v0.2.0</a></p></div>
+      <div><h2>تشغيل HeaderHound</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.3.0">v0.3.0 ↗</a></p></div>
       <div>
-        <p>استخدم Python 3.10 أو أحدث وخادمًا محليًا تملكه على المنفذ 8000. تحظر الأداة العناوين المحلية افتراضيًا. يسمح هذا المثال بالاتصال بالخادم المحلي ويمنع تتبّع التحويلات. استخدمه فقط في بيئة اختبار تملكها.</p>
+        <p>ثبّت الأداة داخل بيئة بايثون افتراضية. افحص فقط الخدمات التي تملكها أو لديك إذن باختبارها.</p>
         <div class="snippet">
           <div class="snippet-bar"><bdi>الطرفية</bdi></div>
-          <pre dir="ltr"><code><span class="command">python -m pip install headerhound==0.2.0</span>
-<span class="command">headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</span></code></pre>
+          <pre dir="ltr"><code><span class="command">python -m pip install --upgrade headerhound==0.3.0</span>
+<span class="command">headerhound --version</span></code></pre>
         </div>
-        <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.2.0">اقرأ التوثيق ↗</a>
+        <p>يشرح التقرير مخاطر مصادر المحتوى في سياسة CSP، ومنها السماح بمصادر غير محددة و<bdi>unsafe-inline</bdi> و<bdi>unsafe-eval</bdi>. ويراعي صيغة <bdi>nonce</bdi> والبصمات في التوجيه المعني.</p>
         <details>
-          <summary>كيف أراجع ترويسات CSP وHSTS؟</summary>
-          <p>على صفحة <bdi>HTTPS</bdi>، راجع سياسة أمان المحتوى <bdi>(CSP)</bdi>. إذا أرسل الخادم <bdi>Content-Security-Policy-Report-Only</bdi> وحدها، يسجّل المتصفح المخالفات دون فرض السياسة. وفي ترويسة <bdi>Strict-Transport-Security</bdi>، تعني القيمة <bdi>max-age=0</bdi> حذف قاعدة <bdi>HSTS</bdi> التي حفظها المتصفح لهذا المضيف.</p>
+          <summary>ما خصائص ملفات الارتباط التي تُفحص؟</summary>
+        <p>تفحص الأداة خصائص <bdi>Secure</bdi> و<bdi>HttpOnly</bdi> و<bdi>SameSite</bdi> وشروط البادئتين <bdi>__Host-</bdi> و<bdi>__Secure-</bdi>. تُحذف قيم ملفات الارتباط من التقرير. راجع الأسماء والمسارات والترويسات المخصصة قبل مشاركته.</p>
+        </details>
+        <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.3.0">اقرأ التوثيق ↗</a>
+      </div>
+    </section>
+    <section id="compare">
+      <div><h2>قارن تقريرين</h2><p>تعمل المقارنة دون اتصال بعد التنزيل</p></div>
+      <div>
+        <p>نزّل التقريرين التجريبيين باستخدام Git، ثم شغّل المقارنة من مجلد المشروع. ستظهر ملاحظة عن انخفاض مدة HSTS مع رمز الخروج 1. بدّل الملفين لتجربة فحص ناجح.</p>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>الطرفية</bdi></div>
+          <pre dir="ltr"><code><span class="command">git clone --depth 1 --branch v0.3.0 https://github.com/m-ramadan-sec/headerhound.git</span>
+<span class="command">cd headerhound</span>
+<span class="command">headerhound --report examples/current.json --baseline examples/baseline.json</span></code></pre>
+        </div>
+        <details>
+          <summary>حدّد درجة الخطورة ومدة الاستثناءات</summary>
+        <p>اضبط مستوى كل قاعدة في ملف JSON. يتطلب كل استثناء سببًا وتاريخ انتهاء، ويتوقف سريانه عند بداية ذلك اليوم بالتوقيت العالمي.</p>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>الطرفية</bdi></div>
+          <pre dir="ltr"><code><span class="command">headerhound --report examples/current.json --config examples/policy.json --json</span></code></pre>
+        </div>
+        <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.3.0/examples/policy.json">مثال للإعدادات ↗</a>
+        </details>
+        <details>
+          <summary>صدّر تقرير SARIF</summary>
+        <p>اربط معرّفات القواعد بملف وسطر داخل المستودع لعرض النتائج في GitHub Code Scanning. يحفظ هذا المثال التقرير محليًا، ويتطلب رفعه خطوة منفصلة.</p>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>الطرفية</bdi></div>
+          <pre dir="ltr"><code><span class="command">headerhound --report examples/current.json --baseline examples/baseline.json --format sarif --source examples/current.json --line 8 &gt; headerhound.sarif</span></code></pre>
+        </div>
+        <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.3.0/examples/code-scanning.yml">مثال لرفع التقرير ↗</a>
+        </details>
+      </div>
+    </section>
+    <section id="routes">
+      <div><h2>اختبر المسارات محليًا</h2><p>حتى 32 مسارًا على خادم واحد</p></div>
+      <div>
+        <p>شغّل خادم التطوير على جهازك، ثم عدّل <bdi>examples/routes.txt</bdi> ليشمل مسارات القراءة فقط. تقارن الأداة كل مسار بالأول. يُشترط عنوان محلي على الجهاز نفسه مع تحديد المنفذ، ولا تتبع الأداة التحويلات.</p>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>الطرفية</bdi></div>
+          <pre dir="ltr"><code><span class="command">headerhound --urls examples/routes.txt --allow-private --min-interval 0.5 --json</span></code></pre>
+        </div>
+        <details>
+          <summary>اختبر CORS على خادمك المحلي</summary>
+        <p>يضيف هذا الخيار طلبين لكل مسار، أحدهما بمصدر تجريبي والآخر بقيمة <bdi>null</bdi>. تفحص الأداة تطابق المصدر والسماح ببيانات الاعتماد دون إرسالها أو إرسال ملفات ارتباط. التطابق وحده لا يثبت أن الخادم يقبل أي مصدر.</p>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>الطرفية</bdi></div>
+          <pre dir="ltr"><code><span class="command">headerhound --urls examples/routes.txt --allow-private --check-cors --min-interval 0.5</span></code></pre>
+        </div>
         </details>
       </div>
     </section>
     <section id="action">
-      <div><h2>GitHub Actions</h2></div>
+      <div><h2>GitHub Actions</h2><p><bdi>Snapshot Audit · v1.1.0</bdi></p></div>
       <div>
-        <p>احفظ نسخة منزوعة البيانات الحساسة بالتنسيق الموضح أعلاه داخل المشروع. سمّ الملف report.json. يقرأ الإجراء الملف محليًا ويتطلب الترويسات الأصلية بعد تنقيحها، فلا تستخدم تقرير نتائج الأداة بدلًا منها. استبعد ملفات الارتباط والرموز والروابط الخاصة.</p>
+        <p>بعد جلب ملفات المستودع، قارن نسختين من الترويسات أو تقريرين محفوظين من الأداة. ضع ملفاتك بعد إزالة البيانات الحساسة في المسارات التالية. يعمل الإجراء دون اتصال ويفشل عند تراجع الحماية حتى لو ظل التقييم أعلى من 80.</p>
         <div class="snippet">
           <div class="snippet-bar"><bdi>GitHub Actions · YAML</bdi></div>
-          <pre dir="ltr"><code>- uses: m-ramadan-sec/headerhound-action@v1.0.1
+          <pre dir="ltr"><code>- uses: m-ramadan-sec/headerhound-action@v1.1.0
   with:
-    report: report.json
+    report: security/current.json
+    baseline: security/baseline.json
     min-score: &quot;80&quot;</code></pre>
         </div>
         <a href="https://github.com/marketplace/actions/headerhound-snapshot-audit">GitHub Marketplace ↗</a>
         <details>
-          <summary>ماذا تعني نتيجة 100؟</summary>
-          <p>يحصل المثال المرفق على 100 رغم غياب توجيهي base-uri وobject-src. راجع كل ملاحظة في سياقها.</p>
-          <a href="https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.1/example.json">example.json</a>
+          <summary>هل أستطيع استخدام الملف القديم؟</summary>
+        <p>نعم. استخدم <bdi>report</bdi> وحده دون <bdi>baseline</bdi> لفحص استجابة واحدة. الحد الأدنى الافتراضي 80. راجع نتائج سياسة المحتوى وملفات الارتباط عند الترقية.</p>
+        <a href="https://github.com/m-ramadan-sec/headerhound-action/blob/v1.1.0/example.json">example.json ↗</a>
         </details>
       </div>
     </section>
@@ -199,7 +245,7 @@ XFO_MISSING</code></pre>
     <nav aria-label="روابط إضافية">
       <a href="https://linkmeter.moramadan.com/ar/">LinkMeter</a>
       <a href="https://sarif.moramadan.com/ar/">SARIF Rootcheck</a>
-      <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.2.0/LICENSE">MIT</a>
+      <a href="https://github.com/m-ramadan-sec/headerhound/blob/v0.3.0/LICENSE">MIT</a>
       <a href="https://github.com/m-ramadan-sec/headerhound/blob/main/SECURITY.md">الأمان</a>
       <a href="/type/NOTICE.txt">الخطوط</a>
       <a href="/brands/NOTICE.txt">حقوق الأيقونات</a>
