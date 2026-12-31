@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>HeaderHound — HTTP security header checker for the command line</title>
   <meta name="description" content="Check HTTP security headers and export JSON with HeaderHound, a Python CLI maintained by Mohamed Ramadan. Audit saved responses offline in GitHub Actions.">
   <link rel="author" href="https://github.com/m-ramadan-sec">
@@ -25,6 +25,7 @@
   <meta name="application-name" content="HeaderHound">
   <meta name="theme-color" content="#fcfbf8">
   <link rel="stylesheet" href="site.css">
+  <script src="copy.js" defer></script>
   <meta property="og:site_name" content="HeaderHound">
   <meta property="og:title" content="HeaderHound — HTTP security header checker for the command line">
   <meta property="og:description" content="Check HTTP security headers and export JSON with HeaderHound, a Python CLI maintained by Mohamed Ramadan. Audit saved responses offline in GitHub Actions.">
@@ -137,8 +138,13 @@
         <table aria-label="Selected findings"><tbody><tr><th scope="row" dir="ltr">Content-Security-Policy</th><td>Missing</td></tr><tr><th scope="row" dir="ltr">Strict-Transport-Security</th><td>Missing</td></tr><tr><th scope="row" dir="ltr">X-Frame-Options</th><td>Missing</td></tr><tr><th scope="row" dir="ltr">Referrer-Policy</th><td>Missing</td></tr></tbody></table>
         <details>
           <summary>Inspect the input and all nine rules</summary>
-          <pre>{"scheme":"https","status":200,"headers":{}}</pre>
-          <pre>COEP_MISSING
+          <div class="snippet">
+            <div class="snippet-bar"><bdi>JSON</bdi></div>
+            <pre dir="ltr"><code>{"scheme":"https","status":200,"headers":{}}</code></pre>
+          </div>
+          <div class="snippet">
+            <div class="snippet-bar"><bdi>Output</bdi></div>
+            <pre dir="ltr"><code>COEP_MISSING
 COOP_MISSING
 CORP_MISSING
 CSP_MISSING
@@ -146,7 +152,8 @@ HSTS_MISSING
 PERMISSIONS_POLICY_MISSING
 REFERRER_POLICY_MISSING
 XCTO_MISSING_OR_WEAK
-XFO_MISSING</pre>
+XFO_MISSING</code></pre>
+          </div>
         </details>
         <p>Selected results from a synthetic snapshot checked with the offline Action. The score falls below the configured minimum of 80.</p>
       </figure>
@@ -155,8 +162,11 @@ XFO_MISSING</pre>
       <div><h2>Run HeaderHound</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0">v0.2.0</a></p></div>
       <div>
         <p>Use Python 3.10+ and a local web server you control on port 8000. The CLI blocks local addresses by default. This example permits your local server and disables redirects. Use it only in your own test environment.</p>
-        <pre><code>python -m pip install headerhound==0.2.0
-headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</code></pre>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>Terminal</bdi></div>
+          <pre dir="ltr"><code><span class="command">python -m pip install headerhound==0.2.0</span>
+<span class="command">headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</span></code></pre>
+        </div>
         <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.2.0">Read the documentation ↗</a>
         <details>
           <summary>What should I check in CSP and HSTS?</summary>
@@ -168,10 +178,13 @@ headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</
       <div><h2>GitHub Actions</h2></div>
       <div>
         <p>Save a sanitized snapshot in the format shown above in your checkout. Use the name report.json. The Action reads it offline. The CLI output is a findings report and cannot be used as this snapshot. Exclude cookies, tokens and private URLs.</p>
-        <pre><code>- uses: m-ramadan-sec/headerhound-action@v1.0.1
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>GitHub Actions · YAML</bdi></div>
+          <pre dir="ltr"><code>- uses: m-ramadan-sec/headerhound-action@v1.0.1
   with:
     report: report.json
     min-score: &quot;80&quot;</code></pre>
+        </div>
         <a href="https://github.com/marketplace/actions/headerhound-snapshot-audit">GitHub Marketplace ↗</a>
         <details>
           <summary>How should I read a score of 100?</summary>

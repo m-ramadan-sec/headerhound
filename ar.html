@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر</title>
   <meta name="description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
   <link rel="author" href="https://github.com/m-ramadan-sec">
@@ -25,6 +25,7 @@
   <meta name="application-name" content="HeaderHound">
   <meta name="theme-color" content="#fcfbf8">
   <link rel="stylesheet" href="site.css">
+  <script src="copy.js" defer></script>
   <meta property="og:site_name" content="HeaderHound">
   <meta property="og:title" content="HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر">
   <meta property="og:description" content="افحص ترويسات أمان HTTP وصدّر تقرير JSON بأداة HeaderHound التي يديرها محمد رمضان. راجع استجابات محفوظة دون اتصال باستخدام GitHub Actions.">
@@ -137,8 +138,13 @@
         <table aria-label="بعض الملاحظات"><tbody><tr><th scope="row" dir="ltr">Content-Security-Policy</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">Strict-Transport-Security</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">X-Frame-Options</th><td>غائب</td></tr><tr><th scope="row" dir="ltr">Referrer-Policy</th><td>غائب</td></tr></tbody></table>
         <details>
           <summary>اعرض المدخلات والقواعد التسع</summary>
-          <pre>{"scheme":"https","status":200,"headers":{}}</pre>
-          <pre>COEP_MISSING
+          <div class="snippet">
+            <div class="snippet-bar"><bdi>JSON</bdi></div>
+            <pre dir="ltr"><code>{"scheme":"https","status":200,"headers":{}}</code></pre>
+          </div>
+          <div class="snippet">
+            <div class="snippet-bar"><bdi>النتيجة</bdi></div>
+            <pre dir="ltr"><code>COEP_MISSING
 COOP_MISSING
 CORP_MISSING
 CSP_MISSING
@@ -146,7 +152,8 @@ HSTS_MISSING
 PERMISSIONS_POLICY_MISSING
 REFERRER_POLICY_MISSING
 XCTO_MISSING_OR_WEAK
-XFO_MISSING</pre>
+XFO_MISSING</code></pre>
+          </div>
         </details>
         <p>جزء من نتائج فحص عيّنة تجريبية محلية باستخدام GitHub Action. لم تصل النتيجة للحد المطلوب وهو 80.</p>
       </figure>
@@ -155,8 +162,11 @@ XFO_MISSING</pre>
       <div><h2>تشغيل HeaderHound</h2><p><bdi>Python 3.10+</bdi> · <a href="https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0">v0.2.0</a></p></div>
       <div>
         <p>استخدم Python 3.10 أو أحدث وخادمًا محليًا تملكه على المنفذ 8000. تحظر الأداة العناوين المحلية افتراضيًا. يسمح هذا المثال بالاتصال بالخادم المحلي ويمنع تتبّع التحويلات. استخدمه فقط في بيئة اختبار تملكها.</p>
-        <pre><code>python -m pip install headerhound==0.2.0
-headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</code></pre>
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>الطرفية</bdi></div>
+          <pre dir="ltr"><code><span class="command">python -m pip install headerhound==0.2.0</span>
+<span class="command">headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</span></code></pre>
+        </div>
         <a href="https://github.com/m-ramadan-sec/headerhound/tree/v0.2.0">اقرأ التوثيق ↗</a>
         <details>
           <summary>كيف أراجع ترويسات CSP وHSTS؟</summary>
@@ -168,10 +178,13 @@ headerhound http://127.0.0.1:8000 --allow-private --no-redirects --format json</
       <div><h2>GitHub Actions</h2></div>
       <div>
         <p>احفظ نسخة منزوعة البيانات الحساسة بالتنسيق الموضح أعلاه داخل المشروع. سمّ الملف report.json. يقرأ الإجراء الملف محليًا ويتطلب الترويسات الأصلية بعد تنقيحها، فلا تستخدم تقرير نتائج الأداة بدلًا منها. استبعد ملفات الارتباط والرموز والروابط الخاصة.</p>
-        <pre><code>- uses: m-ramadan-sec/headerhound-action@v1.0.1
+        <div class="snippet">
+          <div class="snippet-bar"><bdi>GitHub Actions · YAML</bdi></div>
+          <pre dir="ltr"><code>- uses: m-ramadan-sec/headerhound-action@v1.0.1
   with:
     report: report.json
     min-score: &quot;80&quot;</code></pre>
+        </div>
         <a href="https://github.com/marketplace/actions/headerhound-snapshot-audit">GitHub Marketplace ↗</a>
         <details>
           <summary>ماذا تعني نتيجة 100؟</summary>
