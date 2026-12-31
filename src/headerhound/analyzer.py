@@ -23,6 +23,8 @@ def assess(
     redirects: tuple[str, ...],
     cookies: tuple[str, ...] = (),
     initial_url: str | None = None,
+    attributes: tuple[CookieMetadata, ...] | None = None,
+    samples: dict[str, str] | None = None,
 ) -> ScanResult:
     """Assess one response passively; cookie values are intentionally never retained."""
     sensitive_headers = {
@@ -40,10 +42,15 @@ def assess(
     for header in ("content-security-policy", "content-security-policy-report-only"):
         if header in normalized:
             normalized[header] = csp.redact(normalized[header])
-    cookie_metadata = tuple(
-        cookie for value in cookies if (cookie := _parse_cookie(value)) is not None
+    cookie_metadata = (
+        attributes
+        if attributes is not None
+        else tuple(cookie for value in cookies if (cookie := _parse_cookie(value)) is not None)
     )
     initial = initial_url or target
+    cors = _cors_metadata(normalized)
+    if samples:
+        cors["samples"] = samples
     findings = (
         *_check_csp(normalized),
         *_check_transport(normalized, initial, final_url, redirects),
@@ -87,7 +94,7 @@ def assess(
             {"unsafe-none"},
         ),
         *_check_cookies(cookie_metadata, final_url),
-        *_check_cors(normalized),
+        *_check_cors(normalized, samples),
         *_check_disclosure(normalized),
         *_check_cache(normalized, cookie_metadata),
     )
@@ -100,13 +107,13 @@ def assess(
         redirects=redirects,
         findings=tuple(findings),
         score=score,
-        grade=_grade(score),
+        grade=grade(score),
         cookies=cookie_metadata,
-        cors=_cors_metadata(normalized),
+        cors=cors,
         transport=_transport_metadata(normalized, initial, final_url, redirects),
         metadata={
             "schema_version": "1.0",
-            "analysis_mode": "passive",
+            "analysis_mode": "local-cors" if samples else "passive",
             "header_count": len(normalized),
             "cookie_values_redacted": True,
         },
@@ -634,17 +641,35 @@ def _cors_metadata(headers: Mapping[str, str]) -> dict[str, object]:
     }
 
 
-def _check_cors(headers: Mapping[str, str]) -> list[Finding]:
+def _check_cors(headers: Mapping[str, str], samples: dict[str, str] | None) -> list[Finding]:
     cors = _cors_metadata(headers)
     origin = cors["allow_origin"]
     findings: list[Finding] = []
-    if origin == "null":
+    samples = samples or {}
+    if samples.get("test") in {"matched", "credentialed"}:
+        credentialed = samples["test"] == "credentialed"
+        findings.append(
+            _finding(
+                "CORS_TEST_ORIGIN",
+                "CORS matches the synthetic origin",
+                Severity.HIGH if credentialed else Severity.MEDIUM,
+                10 if credentialed else 4,
+                "The server returned the test origin"
+                + (" with credentials enabled." if credentialed else ".")
+                + " A match alone cannot distinguish reflection from a fixed allowlist.",
+                "Check the origin against an exact allowlist and vary cacheable responses by Origin.",
+            )
+        )
+    if origin == "null" or samples.get("null") in {"matched", "credentialed"}:
+        credentialed = (origin == "null" and cors["allow_credentials"]) or samples.get(
+            "null"
+        ) == "credentialed"
         findings.append(
             _finding(
                 "CORS_NULL_ORIGIN",
                 "CORS accepts the null origin",
-                Severity.HIGH if cors["allow_credentials"] else Severity.MEDIUM,
-                10 if cors["allow_credentials"] else 4,
+                Severity.HIGH if credentialed else Severity.MEDIUM,
+                10 if credentialed else 4,
                 "Unrelated opaque origins can serialize as null and share the same permission.",
                 "Allow specific trusted origins and reject null for restricted data.",
             )
@@ -766,7 +791,7 @@ def _check_cache(headers: Mapping[str, str], cookies: tuple[CookieMetadata, ...]
     return []
 
 
-def _grade(score: int) -> str:
+def grade(score: int) -> str:
     if score >= 90:
         return "A"
     if score >= 80:
