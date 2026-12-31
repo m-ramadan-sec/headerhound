@@ -3,24 +3,96 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Review security headers on one authorized URL. HeaderHound follows a limited chain of redirects and prints a table or JSON.">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>HeaderHound — Check HTTP security headers</title>
-  <link rel="icon" href="mark.svg">
-  <link rel="apple-touch-icon" href="mark.png">
-  <link rel="stylesheet" href="site.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>HeaderHound — HTTP security header checker for the command line</title>
+  <meta name="description" content="Check HTTP security headers on an authorized URL with a Python CLI. Review redirects and export JSON, or audit a saved response offline in GitHub Actions.">
   <link rel="canonical" href="https://headerhound.moramadan.com/">
   <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
   <link rel="alternate" hreflang="ar" href="https://headerhound.moramadan.com/ar.html">
   <link rel="alternate" hreflang="x-default" href="https://headerhound.moramadan.com/">
-  <meta property="og:title" content="HeaderHound — Check HTTP security headers">
-  <meta property="og:description" content="Review security headers on one authorized URL. HeaderHound follows a limited chain of redirects and prints a table or JSON.">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/tab-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/tab-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/tab-48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="icons/tab-96.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="icons/tab.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="mask-icon" href="icons/pinned.svg" color="#a93820">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="HeaderHound">
+  <meta name="application-name" content="HeaderHound">
+  <meta name="theme-color" content="#fcfbf8">
+  <link rel="stylesheet" href="site.css">
+  <meta property="og:site_name" content="HeaderHound">
+  <meta property="og:title" content="HeaderHound — HTTP security header checker for the command line">
+  <meta property="og:description" content="Check HTTP security headers on an authorized URL with a Python CLI. Review redirects and export JSON, or audit a saved response offline in GitHub Actions.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://headerhound.moramadan.com/">
-  <meta property="og:image" content="https://headerhound.moramadan.com/mark.png">
-  <meta name="twitter:card" content="summary">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "HeaderHound", "url": "https://headerhound.moramadan.com/", "description": "Review security headers on one authorized URL. HeaderHound follows a limited chain of redirects and prints a table or JSON.", "image": "https://headerhound.moramadan.com/mark.png", "softwareVersion": "0.2.0", "applicationCategory": "DeveloperApplication", "operatingSystem": "Cross-platform", "license": "https://opensource.org/license/mit", "sameAs": "https://github.com/m-ramadan-sec/headerhound", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "maintainer": {"@type": "Person", "name": "Mohamed Ramadan", "url": "https://www.moramadan.com/"}}</script>
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ar_EG">
+  <meta property="og:image" content="https://headerhound.moramadan.com/preview-en.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="HeaderHound — Check HTTP security headers">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="HeaderHound — HTTP security header checker for the command line">
+  <meta name="twitter:description" content="Check HTTP security headers on an authorized URL with a Python CLI. Review redirects and export JSON, or audit a saved response offline in GitHub Actions.">
+  <meta name="twitter:image" content="https://headerhound.moramadan.com/preview-en.png">
+  <meta name="twitter:image:alt" content="HeaderHound — Check HTTP security headers">
+  <script type="application/ld+json">{
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://headerhound.moramadan.com/#site",
+        "name": "HeaderHound",
+        "url": "https://headerhound.moramadan.com/",
+        "inLanguage": [
+          "en",
+          "ar"
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "name": "HeaderHound — HTTP security header checker for the command line",
+        "url": "https://headerhound.moramadan.com/",
+        "description": "Check HTTP security headers on an authorized URL with a Python CLI. Review redirects and export JSON, or audit a saved response offline in GitHub Actions.",
+        "isPartOf": {
+          "@id": "https://headerhound.moramadan.com/#site"
+        },
+        "inLanguage": "en",
+        "mainEntity": {
+          "@id": "https://headerhound.moramadan.com/#software"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "HeaderHound",
+        "url": "https://headerhound.moramadan.com/",
+        "description": "Check HTTP security headers on an authorized URL with a Python CLI. Review redirects and export JSON, or audit a saved response offline in GitHub Actions.",
+        "image": "https://headerhound.moramadan.com/icons/app-512.png",
+        "softwareVersion": "0.2.0",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Cross-platform",
+        "license": "https://opensource.org/license/mit",
+        "sameAs": "https://github.com/m-ramadan-sec/headerhound",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "maintainer": {
+          "@type": "Person",
+          "name": "Mohamed Ramadan",
+          "url": "https://www.moramadan.com/"
+        },
+        "@id": "https://headerhound.moramadan.com/#software",
+        "inLanguage": "en"
+      }
+    ]
+  }</script>
 </head>
 <body>
   <header>

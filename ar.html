@@ -3,24 +3,96 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="راجع ترويسات الأمان لرابط واحد تملك إذنًا بفحصه. يتبع HeaderHound عددًا محدودًا من التحويلات ويعرض النتيجة في جدول أو بصيغة JSON.">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>HeaderHound — فحص ترويسات أمان HTTP</title>
-  <link rel="icon" href="mark.svg">
-  <link rel="apple-touch-icon" href="mark.png">
-  <link rel="stylesheet" href="site.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر</title>
+  <meta name="description" content="افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.">
   <link rel="canonical" href="https://headerhound.moramadan.com/ar.html">
   <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
   <link rel="alternate" hreflang="ar" href="https://headerhound.moramadan.com/ar.html">
   <link rel="alternate" hreflang="x-default" href="https://headerhound.moramadan.com/">
-  <meta property="og:title" content="HeaderHound — فحص ترويسات أمان HTTP">
-  <meta property="og:description" content="راجع ترويسات الأمان لرابط واحد تملك إذنًا بفحصه. يتبع HeaderHound عددًا محدودًا من التحويلات ويعرض النتيجة في جدول أو بصيغة JSON.">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/tab-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/tab-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/tab-48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="icons/tab-96.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="icons/tab.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="mask-icon" href="icons/pinned.svg" color="#a93820">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="HeaderHound">
+  <meta name="application-name" content="HeaderHound">
+  <meta name="theme-color" content="#fcfbf8">
+  <link rel="stylesheet" href="site.css">
+  <meta property="og:site_name" content="HeaderHound">
+  <meta property="og:title" content="HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر">
+  <meta property="og:description" content="افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://headerhound.moramadan.com/ar.html">
-  <meta property="og:image" content="https://headerhound.moramadan.com/mark.png">
-  <meta name="twitter:card" content="summary">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "HeaderHound", "url": "https://headerhound.moramadan.com/ar.html", "description": "راجع ترويسات الأمان لرابط واحد تملك إذنًا بفحصه. يتبع HeaderHound عددًا محدودًا من التحويلات ويعرض النتيجة في جدول أو بصيغة JSON.", "image": "https://headerhound.moramadan.com/mark.png", "softwareVersion": "0.2.0", "applicationCategory": "DeveloperApplication", "operatingSystem": "Cross-platform", "license": "https://opensource.org/license/mit", "sameAs": "https://github.com/m-ramadan-sec/headerhound", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "maintainer": {"@type": "Person", "name": "Mohamed Ramadan", "url": "https://www.moramadan.com/"}}</script>
+  <meta property="og:locale" content="ar_EG">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image" content="https://headerhound.moramadan.com/preview-ar.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="HeaderHound — افحص ترويسات أمان HTTP">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر">
+  <meta name="twitter:description" content="افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.">
+  <meta name="twitter:image" content="https://headerhound.moramadan.com/preview-ar.png">
+  <meta name="twitter:image:alt" content="HeaderHound — افحص ترويسات أمان HTTP">
+  <script type="application/ld+json">{
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://headerhound.moramadan.com/#site",
+        "name": "HeaderHound",
+        "url": "https://headerhound.moramadan.com/",
+        "inLanguage": [
+          "en",
+          "ar"
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "name": "HeaderHound — فحص ترويسات أمان HTTP من سطر الأوامر",
+        "url": "https://headerhound.moramadan.com/ar.html",
+        "description": "افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.",
+        "isPartOf": {
+          "@id": "https://headerhound.moramadan.com/#site"
+        },
+        "inLanguage": "ar",
+        "mainEntity": {
+          "@id": "https://headerhound.moramadan.com/#software"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "HeaderHound",
+        "url": "https://headerhound.moramadan.com/",
+        "description": "افحص ترويسات أمان HTTP لرابط مصرح لك باختباره، وتتبع عمليات إعادة التوجيه وصدّر تقرير JSON. راجع استجابة محفوظة دون اتصال باستخدام GitHub Actions.",
+        "image": "https://headerhound.moramadan.com/icons/app-512.png",
+        "softwareVersion": "0.2.0",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Cross-platform",
+        "license": "https://opensource.org/license/mit",
+        "sameAs": "https://github.com/m-ramadan-sec/headerhound",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "maintainer": {
+          "@type": "Person",
+          "name": "Mohamed Ramadan",
+          "url": "https://www.moramadan.com/"
+        },
+        "@id": "https://headerhound.moramadan.com/#software",
+        "inLanguage": "en"
+      }
+    ]
+  }</script>
 </head>
 <body>
   <header>
