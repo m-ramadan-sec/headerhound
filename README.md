@@ -124,14 +124,18 @@ CORS checks are passive unless you explicitly opt into the loopback integration 
 
 ## GitHub Actions integration
 
-For an offline check, use [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action). Save a sanitized response snapshot in the [example format](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.0.1/example.json) as `report.json` in the checkout. Exclude credentials, cookies and private links. The Action reads scheme, status and headers locally. The CLI's findings JSON uses a different format.
+After checkout, [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action) reads a sanitized [response snapshot](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.1.0/example.json) or a single or multi-route JSON report from HeaderHound 0.3.0. Keep credentials, cookie values and private URLs out of the repository. The Action makes no requests to the recorded URLs.
+
+Save your report as `report.json` and add this step to enforce a minimum score.
 
 ```yaml
-- uses: m-ramadan-sec/headerhound-action@v1.0.1
+- uses: m-ramadan-sec/headerhound-action@v1.1.0
   with:
     report: report.json
     min-score: "80"
 ```
+
+Set `baseline` to a previous report for the same targets to catch regressions even when the score stays the same. The [Action inputs](https://github.com/m-ramadan-sec/headerhound-action/tree/v1.1.0#readme) also support a policy file, a severity threshold and SARIF export. Uploading SARIF to GitHub code scanning is a separate workflow step.
 
 ### Optional live check
 
