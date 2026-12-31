@@ -164,18 +164,20 @@ CORS checks are passive unless you explicitly opt into the loopback integration 
 
 ## GitHub Actions integration
 
-After checkout, [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action) reads a sanitized [response snapshot](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.1.0/example.json) or a single or multi-route CLI JSON report. Keep credentials, cookie values and private URLs out of the repository. The Action makes no requests to the recorded URLs. Use a version that supports response bundles before passing the new format directly.
+After checkout, [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action) reads a sanitized [response snapshot](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.2.0/example.json), a CLI JSON report or a saved response bundle. Keep credentials, cookie values and private URLs out of the repository. The Action makes no requests to the recorded URLs.
 
-Save your report as `report.json` and add this step to enforce a minimum score.
+To enforce a CORS allowlist, keep your sanitized bundle and policy under `security/` and add this step after checkout.
 
 ```yaml
-- uses: m-ramadan-sec/headerhound-action@v1.1.0
+- uses: m-ramadan-sec/headerhound-action@v1.2.0
   with:
-    report: report.json
+    report: security/responses.json
+    config: security/cors-policy.json
+    fail-on: high
     min-score: "80"
 ```
 
-Set `baseline` to a previous report for the same targets to catch regressions even when the score stays the same. The [Action inputs](https://github.com/m-ramadan-sec/headerhound-action/tree/v1.1.0#readme) also support a policy file, a severity threshold and SARIF export. Uploading SARIF to GitHub code scanning is a separate workflow step.
+Set `baseline` to a previous report for the same targets to catch regressions even when the score stays the same. The [Action inputs](https://github.com/m-ramadan-sec/headerhound-action/tree/v1.2.0#readme) also support a policy file, a severity threshold and SARIF export. Uploading SARIF to GitHub code scanning is a separate workflow step.
 
 ### Optional live check
 
