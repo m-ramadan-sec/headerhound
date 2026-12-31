@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from typing import TypedDict
 from urllib.parse import urlsplit
 
 from . import csp
@@ -12,6 +13,19 @@ from .models import CookieMetadata, Finding, ScanResult, Severity
 _HSTS_MIN_SECONDS = 15_552_000
 _LONG_COOKIE_AGE = 34_560_000
 _SENSITIVE_COOKIE_NAME = re.compile(r"(?:session|sess|auth|token|sid|jwt)", re.IGNORECASE)
+
+
+class CorsMetadata(TypedDict):
+    allow_origin: str | None
+    allow_credentials: bool
+    allow_methods: list[str]
+    allow_headers: list[str]
+    vary_origin: bool
+
+
+def _public_url(url: str) -> str:
+    parsed = urlsplit(url)
+    return parsed._replace(query="redacted" if parsed.query else "", fragment="").geturl()
 
 
 def assess(
@@ -30,6 +44,10 @@ def assess(
     sensitive_headers = {
         "set-cookie",
         "authorization",
+        "cookie",
+        "location",
+        "content-location",
+        "link",
         "proxy-authorization",
         "x-api-key",
         "x-auth-token",
@@ -48,7 +66,7 @@ def assess(
         else tuple(cookie for value in cookies if (cookie := _parse_cookie(value)) is not None)
     )
     initial = initial_url or target
-    cors = _cors_metadata(normalized)
+    cors: dict[str, object] = dict(_cors_metadata(normalized))
     if samples:
         cors["samples"] = samples
     findings = (
@@ -100,11 +118,11 @@ def assess(
     )
     score = max(0, 100 - sum(finding.deduction for finding in findings))
     return ScanResult(
-        target=target,
-        final_url=final_url,
+        target=_public_url(target),
+        final_url=_public_url(final_url),
         status_code=status_code,
         headers=normalized,
-        redirects=redirects,
+        redirects=tuple(_public_url(u) for u in redirects),
         findings=tuple(findings),
         score=score,
         grade=grade(score),
@@ -627,7 +645,7 @@ def _check_cookies(cookies: tuple[CookieMetadata, ...], final_url: str) -> list[
     return findings
 
 
-def _cors_metadata(headers: Mapping[str, str]) -> dict[str, object]:
+def _cors_metadata(headers: Mapping[str, str]) -> CorsMetadata:
     def split(name: str) -> list[str]:
         return [item.strip() for item in headers.get(name, "").split(",") if item.strip()]
 

@@ -14,7 +14,7 @@ class TargetError(ValueError):
 def normalize_url(value: str) -> str:
     """Validate an absolute HTTP(S) URL and remove its non-request fragment."""
     try:
-        if any(character.isspace() or ord(character) < 32 for character in value):
+        if any(character.isspace() or not character.isprintable() for character in value):
             raise TargetError("Target URLs cannot contain whitespace or control characters.")
         parsed = urlsplit(value.strip())
         _validate_parts(parsed)
@@ -52,7 +52,7 @@ def ensure_public_target(url: str, *, allow_private: bool = False) -> None:
     assert host is not None  # normalize_url establishes this invariant.
     try:
         addresses = {
-            record[4][0] for record in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+            str(record[4][0]) for record in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
         }
     except socket.gaierror as exc:
         raise TargetError(f"Could not resolve host {host!r}: {exc}") from exc

@@ -4,26 +4,55 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections.abc import Sequence
 
 from . import __version__
 from .analyzer import assess
 from .client import FetchError, ScanClient
+from .local import cors_samples
 from .models import ScanResult
-from .output import render_json, render_table
-from .safety import TargetError, ensure_public_target, normalize_url
+from .output import render_reviews
+from .policy import load_policy
+from .reports import load_reports, read_text
+from .safety import TargetError, ensure_public_target, normalize_url, validate_routes
+from .sarif import source_uri
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="headerhound",
-        description="Safely audit HTTP response security headers for one URL.",
+        description="Audit HTTP security headers and compare saved reports.",
     )
-    parser.add_argument("url", help="Absolute http:// or https:// URL to scan")
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("url", nargs="?", help="Absolute HTTP(S) URL")
+    inputs.add_argument(
+        "--urls",
+        metavar="FILE",
+        help="Up to 32 routes on one loopback test server, one absolute URL per line",
+    )
+    inputs.add_argument(
+        "--report", metavar="JSON", help="Reassess a saved HeaderHound CLI report offline"
+    )
+    parser.add_argument(
+        "--baseline", metavar="JSON", help="Fail on regressions against a saved CLI report"
+    )
+    parser.add_argument("--config", metavar="JSON", help="Severity overrides and dated exceptions")
+    parser.add_argument(
+        "--check-cors",
+        action="store_true",
+        help="Test fixed and null origins on a loopback test server",
+    )
+    parser.add_argument(
+        "--source", metavar="FILE", help="Repository-relative policy or route file for SARIF"
+    )
+    parser.add_argument(
+        "--line", type=_nonnegative_int, default=1, help="SARIF source line (default: 1)"
+    )
     parser.add_argument(
         "--format",
-        choices=("table", "json"),
+        choices=("table", "json", "sarif"),
         default="table",
         help="Report format (default: table)",
     )
@@ -88,37 +117,81 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _collect(args: argparse.Namespace) -> list[ScanResult]:
+    if args.report is not None:
+        if args.check_cors:
+            raise ValueError("Offline mode cannot send test origins.")
+        return load_reports(args.report)
+    local = args.urls is not None or args.check_cors
+    if local:
+        if not args.allow_private or args.min_interval < 0.2 or args.insecure:
+            raise ValueError(
+                "Local tests require --allow-private, TLS verification and --min-interval of at least 0.2."
+            )
+        lines = read_text(args.urls).splitlines() if args.urls is not None else [args.url]
+        targets = validate_routes(lines)
+    else:
+        target = normalize_url(args.url)
+        ensure_public_target(target, allow_private=args.allow_private)
+        targets = [target]
+    client = ScanClient(
+        timeout=args.timeout,
+        max_redirects=args.max_redirects,
+        follow_redirects=not (local or args.no_redirects),
+        verify_tls=not args.insecure,
+        min_interval=args.min_interval,
+        allow_private=args.allow_private,
+    )
+    results = []
+    for target in targets:
+        response = client.fetch(target)
+        if local and not 200 <= response.status_code < 300:
+            raise FetchError(
+                "Expected a 2xx response from each local test route. Redirects are disabled."
+            )
+        results.append(
+            assess(
+                target=target,
+                final_url=response.final_url,
+                status_code=response.status_code,
+                headers=response.headers,
+                redirects=response.redirects,
+                cookies=response.cookies,
+                initial_url=response.initial_url,
+                samples=cors_samples(client, target) if args.check_cors else None,
+            )
+        )
+    return results
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        target = normalize_url(args.url)
-        ensure_public_target(target, allow_private=args.allow_private)
-        response = ScanClient(
-            timeout=args.timeout,
-            max_redirects=args.max_redirects,
-            follow_redirects=not args.no_redirects,
-            verify_tls=not args.insecure,
-            min_interval=args.min_interval,
-            allow_private=args.allow_private,
-        ).fetch(target)
-        result = assess(
-            target=target,
-            final_url=response.final_url,
-            status_code=response.status_code,
-            headers=response.headers,
-            redirects=response.redirects,
-            cookies=response.cookies,
-            initial_url=response.initial_url,
+        if args.line < 1 or (args.format != "sarif" and (args.source or args.line != 1)):
+            raise ValueError("Use --source and a positive --line with --format sarif.")
+        source = source_uri(args.source) if args.format == "sarif" else ""
+        policy = load_policy(args.config)
+        baseline = (
+            {r.target: r for r in load_reports(args.baseline)} if args.baseline is not None else {}
+        )
+        results = _collect(args)
+        if baseline and baseline.keys() != {r.target for r in results}:
+            raise ValueError("Baseline and current report must contain exactly the same targets.")
+        reviews = [policy.review(r, baseline.get(r.target)) for r in results]
+        output = render_reviews(
+            reviews, args.format, source, args.line, batch=args.urls is not None or len(results) > 1
         )
     except (TargetError, FetchError, ValueError) as exc:
         _write_error(str(exc), args.format)
         return 2
-
-    print(render_json(result) if args.format == "json" else render_table(result))
-    if args.fail_under is not None and result.score < args.fail_under:
-        return 1
-    if args.fail_on and _has_severity(result, args.fail_on):
-        return 1
+    print(output)
+    for review in reviews:
+        if (
+            review.regressions
+            or (args.fail_under is not None and review.report.score < args.fail_under)
+            or (args.fail_on and _has_severity(review.report, args.fail_on))
+        ):
+            return 1
     return 0
 
 
@@ -131,14 +204,14 @@ def _write_error(message: str, output_format: str) -> None:
 
 def _positive_float(value: str) -> float:
     number = float(value)
-    if number <= 0:
+    if not math.isfinite(number) or number <= 0:
         raise argparse.ArgumentTypeError("must be greater than zero")
     return number
 
 
 def _nonnegative_float(value: str) -> float:
     number = float(value)
-    if number < 0:
+    if not math.isfinite(number) or number < 0:
         raise argparse.ArgumentTypeError("must not be negative")
     return number
 

@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 
+from .comparison import differences
 from .models import ScanResult
+from .policy import Review
+from .sarif import route_id, sarif
 
 
 def render_json(result: ScanResult) -> str:
@@ -42,7 +46,7 @@ def render_table(result: ScanResult) -> str:
     return "\n".join(lines)
 
 
-def _row(row: tuple[str, str, str], widths: list[int]) -> str:
+def _row(row: tuple[str, ...], widths: list[int]) -> str:
     return (
         "|" + "|".join(f" {cell:<{width}} " for cell, width in zip(row, widths, strict=True)) + "|"
     )
@@ -50,3 +54,37 @@ def _row(row: tuple[str, str, str], widths: list[int]) -> str:
 
 def _clip(value: str, limit: int) -> str:
     return value if len(value) <= limit else f"{value[: limit - 1]}…"
+
+
+def render_reviews(
+    reviews: list[Review], fmt: str, source: str = "", line: int = 1, *, batch: bool = False
+) -> str:
+    if fmt == "sarif":
+        return json.dumps(sarif(reviews, source, line), indent=2)
+    routes = [differences(reviews[0].report, r.report) for r in reviews[1:]]
+    if fmt == "json":
+        rows = []
+        for review in reviews:
+            data = review.report.to_dict()
+            data["route_id"] = route_id(review.report)
+            data["regressions"] = [f.to_dict() for f in review.regressions]
+            data["exceptions"] = [
+                {**asdict(item), "expires": item.expires.isoformat()} for item in review.ignored
+            ]
+            rows.append(data)
+        return json.dumps(
+            {"reports": rows, "differences": routes} if batch else rows[0], indent=2, sort_keys=True
+        )
+    lines = []
+    for review in reviews:
+        lines.append(render_table(review.report))
+        for f in review.report.findings:
+            if f.severity.value != "info":
+                lines.append(f"{f.code}  {f.description} Fix: {f.remediation}")
+        for f in review.regressions:
+            lines.append(f"Regression: {f.code}  {f.title}  {f.evidence or ''}")
+        for e in review.ignored:
+            lines.append(f"Excepted: {e.rule} until {e.expires} UTC ({e.reason})")
+    for route in routes:
+        lines.append("Route difference: " + json.dumps(route, sort_keys=True))
+    return "\n".join(lines)

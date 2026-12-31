@@ -84,3 +84,45 @@ def test_fixed_origins_and_rate_limit(server):
     with pytest.raises(FetchError):
         cors_samples(client, url + "/redirect")
     assert calls[-1][0] == "/redirect"
+
+
+def test_local_cli_and_offline_batch(server, tmp_path, capsys):
+    import json
+
+    from headerhound.cli import main
+
+    url, calls = server
+    path = tmp_path / "routes.txt"
+    path.write_text(url + "/\n" + url + "/safe\n")
+    args = ["--urls", str(path), "--allow-private", "--check-cors", "--json"]
+    assert main(args) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert len(calls) == 6
+    assert payload["reports"][0]["cors"]["samples"]["test"] == "credentialed"
+    diff = payload["differences"][0]
+    assert "x-frame-options" in diff["headers_changed"]
+    assert "CORS_TEST_ORIGIN" in diff["absent_findings"]
+    assert "__Host-session=fixture" not in str(payload)
+    saved = tmp_path / "saved.json"
+    saved.write_text(json.dumps(payload))
+    assert main(["--report", str(saved), "--baseline", str(saved)]) == 0
+    assert "Route difference" in capsys.readouterr().out
+    assert len(calls) == 6
+    path.write_text(url + "/redirect")
+    assert main(args) == 2
+    assert calls[-1][0] == "/redirect"
+
+
+def test_reject_whole_list_before_requests(server, tmp_path):
+    from headerhound.cli import main
+
+    url, calls = server
+    path = tmp_path / "routes.txt"
+    args = ["--urls", str(path)]
+    path.write_text(url + "/\nhttps://example.invalid/")
+    assert main(args + ["--allow-private"]) == 2
+    path.write_text(url)
+    assert main(args) == 2
+    assert main(args + ["--allow-private", "--min-interval", "0"]) == 2
+    assert main([url, "--allow-private", "--check-cors", "--insecure"]) == 2
+    assert not calls

@@ -131,6 +131,8 @@ def differences(reference: ScanResult, current: ScanResult) -> dict[str, object]
 
 
 def regressions(old: ScanResult, new: ScanResult) -> list[Finding]:
+    if "?" in old.target or "?" in new.target:
+        raise ValueError("Baseline targets must not include query strings.")
     if bool((old.cors or {}).get("samples")) != bool((new.cors or {}).get("samples")):
         raise ValueError("Use the same CORS sampling mode for both reports.")
     changes = []
@@ -159,11 +161,17 @@ def regressions(old: ScanResult, new: ScanResult) -> list[Finding]:
                 name,
             )
         )
+    # A downgraded severity for the same observation is an improvement.
     counts = Counter((f.code, f.title, f.severity) for f in old.findings)
+    levels = list(Severity)
     for f in new.findings:
-        key = f.code, f.title, f.severity
-        if counts[key]:
-            counts[key] -= 1
-        elif f.severity != Severity.INFO:
+        for level in levels[levels.index(f.severity) :]:
+            key = f.code, f.title, level
+            if counts[key]:
+                counts[key] -= 1
+                break
+        else:
+            if f.severity == Severity.INFO:
+                continue
             changes.append(f)
     return changes

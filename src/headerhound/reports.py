@@ -74,6 +74,8 @@ def _restore(item: dict[str, Any]) -> ScanResult:
         or not isinstance(cookies, list)
         or not all(_plain(url) for url in (target, final, *redirects))
         or item["metadata"]["schema_version"] != "1.0"
+        or item["metadata"].get("analysis_mode", "passive")
+        != ("local-cors" if samples is not None else "passive")
     ):
         raise ValueError
     if samples is not None and (
