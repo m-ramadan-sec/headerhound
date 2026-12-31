@@ -1,6 +1,6 @@
 # <img src="assets/badge.png" width="40" alt=""> HeaderHound
 
-[Website](https://headerhound.moramadan.com/) · [العربية](https://headerhound.moramadan.com/ar/) · [Release v0.2.0](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0) · [PyPI](https://pypi.org/project/headerhound/) · [Marketplace](https://github.com/marketplace/actions/headerhound-snapshot-audit)
+[Website](https://headerhound.moramadan.com/) · [العربية](https://headerhound.moramadan.com/ar/) · [Release v0.3.0](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.3.0) · [PyPI](https://pypi.org/project/headerhound/) · [Marketplace](https://github.com/marketplace/actions/headerhound-snapshot-audit)
 
 [![CI](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml/badge.svg)](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -9,16 +9,22 @@ Catch changes in HTTP security headers before deployment. Compare two saved repo
 
 It is intended for systems you own or are authorized to assess. It does not crawl, exploit vulnerabilities, fuzz endpoints, or perform destructive actions.
 
-## Try the current source
+## Install
 
-Python 3.10 or newer is required. The baseline, local integration checks, policy and SARIF options below are on `main` (0.3.0.dev0). [PyPI 0.2.0](https://pypi.org/project/headerhound/0.2.0/) and the separately versioned [Snapshot Audit Action](https://github.com/m-ramadan-sec/headerhound-action) have different capabilities.
-
-In a virtual environment, run this offline example from a checkout. Installation may need network access.
+[HeaderHound 0.3.0 on PyPI](https://pypi.org/project/headerhound/0.3.0/) requires Python 3.10 or newer. In a virtual environment, run
 
 ```bash
-git clone https://github.com/m-ramadan-sec/headerhound.git
+python -m pip install --upgrade headerhound==0.3.0
+headerhound --version
+```
+
+## Try the offline example
+
+Use the versioned fixtures in the [examples directory](https://github.com/m-ramadan-sec/headerhound/tree/v0.3.0/examples). Cloning the repository requires network access. Comparing the files works offline.
+
+```bash
+git clone --depth 1 --branch v0.3.0 https://github.com/m-ramadan-sec/headerhound.git
 cd headerhound
-python -m pip install .
 headerhound --report examples/current.json --baseline examples/baseline.json
 ```
 

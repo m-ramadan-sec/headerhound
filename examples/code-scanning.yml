@@ -15,8 +15,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Install the reviewed HeaderHound source revision
-        run: python -m pip install 'git+https://github.com/m-ramadan-sec/headerhound.git@46f6e4270f31eb5f4db5d0f257f148492a4e4a95'
+      - name: Install HeaderHound
+        run: python -m pip install headerhound==0.3.0
       - id: review
         name: Compare sanitized reports offline
         shell: bash
