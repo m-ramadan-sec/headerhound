@@ -1,4 +1,4 @@
-# <img src="assets/mark.svg" width="40" alt=""> HeaderHound
+# <img src="assets/badge.png" width="40" alt=""> HeaderHound
 
 [Website](https://headerhound.moramadan.com/) · [العربية](https://headerhound.moramadan.com/ar.html) · [Release v0.2.0](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.2.0) · [PyPI](https://pypi.org/project/headerhound/) · [Marketplace](https://github.com/marketplace/actions/headerhound-snapshot-audit)
 
