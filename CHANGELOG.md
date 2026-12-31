@@ -4,6 +4,31 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in active CORS sampling with `--check-cors` on authorized external targets and external `--urls` lists, without redirects or cookies.
+- Bounded multi-URL live scanning for up to 32 external URLs across origins with `--urls`; every target is validated before the first request.
+- Explicit scope files (`--scope-file`) with origin and path allowlists, total and per-origin request budgets, minimum interval, plus `--max-requests`, `--max-requests-per-origin` and request-free `--dry-run` planning.
+- Bounded CORS preflight probes (`--cors-preflight`, `--cors-method`, `--cors-request-header`) and up to four explicit `--cors-origin` probes.
+- Environment-sourced request headers with `--auth-header NAME=ENV`; values stay out of reports, are dropped on cross-origin redirects and are never sent on Origin probes.
+- Bounded route inventory import with `--inventory` for OpenAPI/Swagger and Postman GET/HEAD paths, with optional `--base-url`.
+- Normalized redirect-hop chains with missing protection-header and cross-hostname findings, redirect-loop detection, and pinned-address connections with response header limits.
+- Optional TLS protocol, cipher and certificate metadata inspection with `--check-tls`.
+- Finding classification metadata (`cwe`, `owasp`, `confidence`) in JSON and SARIF rule properties.
+- Atomic `--save-baseline` writes only when all gates pass.
+- Explicit `--authorized` mode with relaxed, clearly labeled live-scan limits: up to 1,000 mixed or private routes, `min_interval` down to 0, optional `--insecure` active/CORS scans and larger scope budgets.
+- Bounded `--concurrency` (1–32) for authorized scans with thread-safe rate limiting and scope reservations, plus deterministic report ordering.
+- Bodyless custom `--method` and `--inventory-method` support for GET, HEAD, OPTIONS, POST, PUT, PATCH and DELETE in authorized mode.
+- Up to 64 environment-sourced `--auth-header` values in authorized mode, including an opt-in `Cookie` header that is never echoed or stored in reports.
+- Up to 64 custom HTTP(S) CORS origins, multiple preflight methods, up to 32 requested CORS header names, 128-hop redirect chains and deeper TLS cipher assessment.
+- `metadata.authorized_mode` report flag with round-trip validation for expanded custom-origin sample labels and larger saved report sets.
+
+### Changed
+
+- External active CORS reports record `metadata.analysis_mode` as `active-cors`; saved `local-cors` reports remain readable.
+- Saved reports preserve preflight states, custom-origin sample labels, normalized redirect chains and TLS metadata for offline replay.
+- Defaults remain conservative and backwards compatible; permissive limits require an explicit `--authorized` opt-in.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added

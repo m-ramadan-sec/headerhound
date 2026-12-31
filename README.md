@@ -5,7 +5,7 @@
 [![CI](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml/badge.svg)](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Catch changes in HTTP security headers before deployment. Compare two saved reports offline, check a single authorized response, or test a short list of routes on a local development server. Get a terminal summary, JSON or SARIF 2.1.0.
+Catch changes in HTTP security headers before deployment. Compare two saved reports offline, check a single authorized response, or test a short list of local routes or authorized external URLs. Get a terminal summary, JSON or SARIF 2.1.0.
 
 **Only assess systems and data you own or have explicit permission to review. Respect the agreed scope and applicable law.** It does not crawl, exploit vulnerabilities, fuzz endpoints, or perform destructive actions.
 
@@ -45,7 +45,7 @@ headerhound --report after.json --baseline before.json --config examples/policy.
 - **0** means the selected gates passed. **1** means a regression or threshold failure. **2** means invalid input, a failed request or an incomparable baseline. Check exit codes before consuming redirected output.
 - The CLI reassesses raw observations under the current rules. It ignores saved scores, finding descriptions and previous exceptions. Both reports must cover the same unique targets with the same CORS sampling mode. Query strings are redacted, so query-bearing targets cannot be baseline keys.
 - The gate checks removed [protection headers](src/headerhound/comparison.py), new or escalated actionable findings, shorter HSTS, lost subdomain coverage, selected policy relaxations, cookie scope and SameSite changes, and CORS changes. Removing a server banner is fine. Adding a different but equally scoped CSP host is not an ordered change.
-- JSON input uses the CLI schema 1.0, up to 8 MiB and 32 reports with up to 256 cookies per response. The example files keep only the observations needed for replay. Keep baseline files and policy changes under review.
+- JSON input uses the CLI schema 1.0, up to 64 MiB and 1,000 reports with up to 256 cookies per response. The example files keep only the observations needed for replay. Keep baseline files and policy changes under review.
 
 ### Review saved routes and enforce a CORS policy
 
@@ -87,18 +87,43 @@ headerhound --responses examples/responses.json --baseline examples/retested.jso
 
 The first command passes. The second simulates the old value returning and fails on a regression. For a handoff, record the route label, policy version, observed value, date and limits of the assessment in the private report. Keep a sanitized, reviewed copy of the fixed responses as a CI baseline. A passing retest covers only the observations in that file.
 
-### Check routes on a development server
+### Check local and authorized external routes
 
 Start your own application and edit [routes.txt](examples/routes.txt) to match its read-only test routes. The first route is the reference for the differences section.
 
 ```bash
 headerhound --urls examples/routes.txt --allow-private --min-interval 0.5 --json
 headerhound http://127.0.0.1:8000/ --allow-private --check-cors
+headerhound https://staging.example.com/api --check-cors --min-interval 0.5
 ```
 
-`--urls` and `--check-cors` can be combined. Both require an explicit port on literal `127.0.0.1` or `[::1]`. A list accepts 1–32 distinct URLs on one origin. Blank lines and lines starting with `#` are ignored. No queries, fragments, redirects, disabled TLS verification or concurrency. Requests start at least 0.2 seconds apart. A non-2xx result stops the local check.
+`--urls` and `--check-cors` can be combined. Loopback targets keep the strict local rules: literal `127.0.0.1` or `[::1]`, an explicit port, plain paths on one origin, `--allow-private`, enabled TLS verification and at least 0.2 seconds between requests. External lists accept 1–32 distinct public HTTP(S) URLs, potentially on multiple origins, with no credentials, queries, fragments or backslashes. Blank lines and lines starting with `#` are ignored. Every target is validated before the first request. External lists run sequentially with at least 0.2 seconds between requests and bounded redirects. A non-2xx result stops a local list but is recorded normally for external URLs. Use `--allow-private` only for private targets you are authorized to scan.
 
-The default sends one GET per local route. `--check-cors` adds two GETs, one with `Origin: https://headerhound.invalid` and one with `Origin: null`. The CLI sends no authentication data and does not replay cookies. A matching origin with credentials enabled has high severity. A match can also reflect a fixed allowlist. A non-match does not prove access is restricted. The check does not simulate browser cookies, preflights or authenticated data access.
+Import read-only routes from an explicit OpenAPI/Swagger or Postman JSON file with `--inventory FILE` (add `--base-url URL` when the document uses relative or missing server details). Only plain GET/HEAD paths without templates or queries are selected, capped at 32 routes. Review the derived list before scanning. `--scope-file JSON` enforces reviewed `origins`, optional `path_prefixes`, `max_requests`, `max_requests_per_origin` and `min_interval` across every request, including redirect hops. `--max-requests` and `--max-requests-per-origin` override the budget without a scope file. Use `--dry-run` to validate targets, scope, budgets and required environment variables and print the request plan without sending HTTP requests.
+
+The default sends one GET per target. `--check-cors` adds two GETs, one with `Origin: https://headerhound.invalid` and one with `Origin: null`. Up to four additional explicit HTTPS origins can be tested with `--cors-origin ORIGIN`. `--cors-preflight` adds two bounded OPTIONS probes per origin with `--cors-method GET|HEAD|POST` (default GET) and repeatable `--cors-request-header authorization|content-type|x-requested-with` (default `authorization`). Origin and preflight probes never follow redirects, and the CLI does not replay cookies. For an external target, the probes use the final URL reached by the passive request. Active CORS checks require TLS verification and at least 0.2 seconds between requests. A matching origin with credentials enabled has high severity. A match can also reflect a fixed allowlist. A non-match does not prove access is restricted. The check does not simulate browser cookies or prove data access. Only use these options on systems you own or have explicit permission to assess.
+
+Optional `--auth-header NAME=ENV` loads one request header value from an environment variable, keeping the value out of shell history and reports. Up to eight headers are accepted. The value is sent only to the initial target origin and is dropped on cross-origin redirects; it is never sent on Origin probes. Managed framing headers, `Cookie`, `Origin` and `Access-Control-Request-*` names are rejected by default. `--check-tls` inspects the final HTTPS listener's negotiated protocol, cipher name and certificate metadata using the same address checks, scope budget and rate limit. Redirect-hop analysis records each hop and flags missing protection headers plus cross-hostname redirects.
+
+#### Explicit authorized mode
+
+Use `--authorized` only after confirming you own or have explicit written permission to assess every target. It is an explicit opt-in that relaxes the conservative live-scan defaults while keeping the tool bounded and defensive; without it, all default limits and rejections above stay in force. Review the plan first:
+
+```bash
+headerhound --urls routes.txt --authorized --method POST --check-tls --dry-run
+headerhound https://staging.example.com/api --authorized --concurrency 4 --min-interval 0.05 --json
+```
+
+In authorized mode:
+
+- Target lists accept up to 1,000 mixed or private HTTP(S) URLs without a separate `--allow-private`, and `--concurrency 1..32` scans targets in parallel with deterministic report order. Request pacing and scope budgets are synchronized across workers.
+- `--min-interval` may be as low as `0`, and `--insecure` is permitted for active and CORS scans. Scope files may declare up to 1,024 origins, 256 path prefixes and 1,000,000 requests, with `min_interval` from `0` upward.
+- `--method` and `--inventory-method` accept GET, HEAD, OPTIONS, POST, PUT, PATCH and DELETE. Requests remain bodyless and redirects keep their normal method semantics.
+- Up to 64 `--auth-header` values are allowed, and `Cookie` may be loaded from an environment variable. Header values still never appear in reports, dry-run plans or error messages, and are sent only to the initial origin.
+- Up to 64 explicit HTTP or HTTPS `--cors-origin` values and multiple preflight methods are accepted, with up to 32 requested CORS header names. Origin probes still never follow redirects or replay cookies.
+- Redirect chains up to 128 hops, deeper TLS cipher checks and up to 64 custom-origin sample labels are preserved in reports. Reports carry `metadata.authorized_mode: true`, which also allows up to 1,000 offline reports to be reloaded.
+
+Even in this mode HeaderHound does not fuzz, crawl, exploit, submit request bodies, harvest credentials or evade rate limits. Prefer the narrowest target list, method, budget and concurrency that answer your assessment question.
 
 ### Configure a gate
 
@@ -107,6 +132,7 @@ Pass `--config examples/policy.json` explicitly. The [sample policy](examples/po
 - `severity` maps [rule IDs](src/headerhound/policy.py) to `info`, `low`, `medium` or `high`. Levels control `--fail-on` and SARIF. They do not alter score deductions or waive regressions.
 - Each exception needs a rule ID, a nonempty reason and an ISO date. It stops applying at **00:00 UTC on the expiry date**. Use an exact `target` to scope it to one route. Without a target it applies to every route.
 - Active exceptions exclude matching findings from scoring, gates and SARIF. Applied exceptions appear in terminal and JSON output. A missing header may trigger both its own rule and a separate baseline rule. Review both before accepting a change.
+- `--save-baseline FILE` atomically writes the current reports in baseline format only when every gate passes (`--fail-under`, `--fail-on` and baseline regressions). A failing run leaves an existing baseline untouched. Use it to ratchet a reviewed baseline in CI after a successful retest.
 
 ### GitHub code scanning
 
@@ -149,7 +175,10 @@ HeaderHound checks the following response policies and signals.
 - `Referrer-Policy` and `Permissions-Policy`
 - `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, and `Cross-Origin-Embedder-Policy`
 - `Set-Cookie` attributes without exposing cookie values: `Secure`, `HttpOnly`, `SameSite`, `__Host-` and `__Secure-` prefixes, parent-domain scope and long lifetimes
-- Passive CORS policy (`Access-Control-Allow-*`), including wildcard origin/method/header settings
+- Passive CORS policy (`Access-Control-Allow-*`), including wildcard origin/method/header/expose settings and missing `Vary: Origin`
+- Optional active CORS probes: fixed synthetic and null origins, up to four explicit HTTPS origins by default (up to 64 HTTP(S) origins with `--authorized`), and bounded preflight method/header checks
+- Optional bounded TLS protocol and certificate expiry inspection with `--check-tls`
+- Redirect-hop protection-header consistency, cross-hostname redirects and HTTPS downgrades
 - HTTP-to-HTTPS redirects, HSTS `max-age`, `includeSubDomains`, and `preload`
 - Technology disclosure headers (`Server`, `X-Powered-By`, and ASP.NET version headers)
 - Conservative cache signals when a response sets a session-like cookie
@@ -158,9 +187,9 @@ The score starts at 100 and subtracts each active deduction, with a floor of zer
 
 ## JSON output
 
-JSON output has stable top-level `target`, `final_url`, `status`, `score`, `grade`, `headers`, `cookies`, `cors`, `transport`, `findings`, and `metadata` sections. The report omits raw `Set-Cookie` values and masks CSP nonces and URL queries. JSON and terminal output can still contain hostnames, paths, cookie names, custom headers and exception reasons. Review before sharing.
+JSON output has stable top-level `target`, `final_url`, `status`, `score`, `grade`, `headers`, `cookies`, `cors`, `transport`, `findings`, and `metadata` sections. Findings also carry `cwe`, `owasp` and `confidence` classification metadata, and SARIF rules include corresponding properties. `transport` records the normalized redirect `chain` and optional `tls` details. The report omits raw `Set-Cookie` values and masks CSP nonces, URL queries and sensitive headers. JSON and terminal output can still contain hostnames, paths, cookie names, custom headers and exception reasons. Review before sharing.
 
-CORS checks are passive unless you explicitly opt into the loopback integration test.
+CORS checks are passive unless you explicitly opt into active probes with `--check-cors` on a local test server or an authorized external target. `metadata.analysis_mode` is `passive`, `local-cors` or `active-cors`; saved reports using an active mode, redirect chains, preflight states and TLS metadata can be reloaded offline.
 
 ## GitHub Actions integration
 
@@ -205,11 +234,13 @@ Use a repository variable rather than a secret for a normal staging URL. Do not 
 
 - Only `http` and `https` URLs are accepted; credentials embedded in URLs are rejected.
 - By default, targets resolving to loopback, private, link-local, multicast, reserved, or unspecified addresses are rejected. Use `--allow-private` only on systems you are authorized to scan.
+- Connections resolve, validate and connect to the same address to reduce DNS-rebinding windows. Response headers are bounded by count and size; redirect loops are rejected.
 - TLS certificates are verified by default. `--insecure` exists only for authorized diagnostic use.
-- The default timeout is 10 seconds, redirects are limited to 5, and the client disables environment proxy settings. Each redirect target is rechecked against the public-address policy.
-- The single-response mode follows permitted redirects. The minimum interval applies to each request, including redirect hops.
+- The default timeout is 10 seconds, redirects are limited to 5, and the client disables environment proxy settings and retries. Each redirect target is rechecked against the public-address and scope policy.
+- The single-response mode follows permitted redirects. The minimum interval applies to each request, including redirect hops. By default multi-URL and active CORS modes remain sequential and enforce at least 0.2 seconds between requests; `--authorized` allows lower intervals down to 0 and bounded concurrency. Scope budgets cover every HTTP connection attempt, including redirects, probes and TLS inspection.
+- Origin probes use only fixed synthetic, null or explicitly reviewed origins, never follow redirects and never replay cookies. External URL lists and inventories are validated in full before the first request. Environment-sourced request headers are sent only to the initial origin and are omitted from reports.
 
-Private-address filtering is a useful guardrail, not a complete SSRF defense against DNS rebinding or hostile networks. Run scans from a suitably restricted network when targets may be untrusted.
+Private-address filtering is a useful guardrail, not a complete SSRF defense against hostile networks. Run scans from a suitably restricted network when targets may be untrusted.
 
 ## Architecture
 
@@ -217,15 +248,16 @@ Private-address filtering is a useful guardrail, not a complete SSRF defense aga
 CLI → saved observations or bounded HTTP client → analyzer → policy and baseline → table, JSON or SARIF
 ```
 
-- `safety.py`: URL validation and conservative public-target policy
-- `client.py`: timeouts, redirect bound, TLS policy, and retrieval errors
-- `analyzer.py`, `csp.py` and `local.py` implement checks and scoring.
-- `reports.py`, `comparison.py` and `policy.py` handle offline review.
-- `output.py` and `sarif.py` render the reports.
+- `safety.py`, `scope.py` and `auth.py`: URL validation, public-target policy, reviewed scope budgets and environment-sourced request headers
+- `client.py` and `tls.py`: pinned-address retrieval, redirect bounds, header limits and optional TLS inspection
+- `inventory.py`: bounded OpenAPI/Swagger and Postman route extraction
+- `analyzer.py`, `csp.py`, `catalog.py` and `local.py`: checks, scoring, finding classifications and active CORS sampling
+- `reports.py`, `comparison.py` and `policy.py`: offline review and gates
+- `output.py` and `sarif.py`: report rendering
 
 ## Limitations
 
-Only the specified routes are checked. The analyzer inspects the final response on a redirect chain. It cannot infer application permissions, evaluate TLS strength or prove the absence of security issues. Nonce and hash checks evaluate source syntax only. They do not verify entropy or match page content. Multiple CSP policies are inspected individually. The comparator does not compute their full intersection or order every possible policy rewrite. Prefix checks conservatively require HTTPS even in local development.
+Only the specified routes and explicitly enabled probes are checked. By default the analyzer inspects the final response and compares normalized redirect hops; it cannot infer application permissions or prove the absence of security issues. Optional TLS inspection reports negotiated protocol, cipher name and certificate expiry metadata, not full cryptographic configuration or chain revocation. Certificate checks use the local trust store and fail closed when verification is required. Nonce and hash checks evaluate source syntax only. They do not verify entropy or match page content. Multiple CSP policies are inspected individually. The comparator does not compute their full intersection or order every possible policy rewrite. Prefix checks conservatively require HTTPS even in local development.
 
 References include [CSP Level 3](https://www.w3.org/TR/CSP3/), [Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie), [Fetch CORS](https://fetch.spec.whatwg.org/#http-cors-protocol) and [GitHub SARIF support](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support).
 

@@ -8,11 +8,24 @@ from typing import TypedDict
 from urllib.parse import urlsplit
 
 from . import csp
+from .comparison import TRACKED
 from .models import CookieMetadata, Finding, ScanResult, Severity
 
 _HSTS_MIN_SECONDS = 15_552_000
 _LONG_COOKIE_AGE = 34_560_000
 _SENSITIVE_COOKIE_NAME = re.compile(r"(?:session|sess|auth|token|sid|jwt)", re.IGNORECASE)
+_SENSITIVE_HEADERS = {
+    "set-cookie",
+    "authorization",
+    "cookie",
+    "location",
+    "content-location",
+    "link",
+    "proxy-authorization",
+    "x-api-key",
+    "x-auth-token",
+}
+_SYNTHETIC_ORIGINS = {"test": "https://headerhound.invalid", "null": "null"}
 
 
 class CorsMetadata(TypedDict):
@@ -20,12 +33,83 @@ class CorsMetadata(TypedDict):
     allow_credentials: bool
     allow_methods: list[str]
     allow_headers: list[str]
+    expose_headers: list[str]
+    max_age: int | None
     vary_origin: bool
 
 
 def _public_url(url: str) -> str:
     parsed = urlsplit(url)
     return parsed._replace(query="redacted" if parsed.query else "", fragment="").geturl()
+
+
+def _normalize_headers(headers: Mapping[str, str], *, chain_only: bool = False) -> dict[str, str]:
+    normalized = {}
+    for key, value in headers.items():
+        name = key.lower()
+        if name == "set-cookie":
+            continue
+        if chain_only and name not in TRACKED:
+            continue
+        if name in _SENSITIVE_HEADERS:
+            value = "[redacted]"
+        elif name in {"content-security-policy", "content-security-policy-report-only"}:
+            value = csp.redact(value)
+        normalized[name] = value
+    return normalized
+
+
+def _normalize_chain(
+    hops: object,
+    *,
+    final_url: str,
+    status_code: int,
+    normalized: Mapping[str, str],
+) -> list[dict[str, object]] | None:
+    if hops is None or not isinstance(hops, (list, tuple)):
+        return None
+    chain: list[dict[str, object]] = []
+    for hop in list(hops)[:128]:
+        if isinstance(hop, Mapping):
+            raw_url = hop.get("url", "")
+            headers = hop.get("headers")
+            raw_status = hop.get("status_code", hop.get("status", 0))
+        else:
+            raw_url = getattr(hop, "url", "")
+            headers = getattr(hop, "headers", None)
+            raw_status = getattr(hop, "status_code", 0)
+        if not isinstance(raw_url, str) or not raw_url:
+            continue
+        chain.append(
+            {
+                "url": _public_url(raw_url),
+                "status_code": raw_status if isinstance(raw_status, int) else 0,
+                "headers": _normalize_headers(
+                    headers if isinstance(headers, Mapping) else {}, chain_only=True
+                ),
+            }
+        )
+    if not chain:
+        chain = [
+            {
+                "url": _public_url(final_url),
+                "status_code": status_code,
+                "headers": {key: value for key, value in normalized.items() if key in TRACKED},
+            }
+        ]
+    return chain
+
+
+def _active_behavior(headers: Mapping[str, str], samples: Mapping[str, str] | None) -> str | None:
+    if not samples:
+        return None
+    matched = [label for label, state in samples.items() if state in {"matched", "credentialed"}]
+    if not matched:
+        return "not_matched"
+    origin = headers.get("access-control-allow-origin")
+    if origin and any(origin == _SYNTHETIC_ORIGINS.get(label) for label in matched):
+        return "fixed"
+    return "reflected_or_dynamic"
 
 
 def assess(
@@ -39,39 +123,35 @@ def assess(
     initial_url: str | None = None,
     attributes: tuple[CookieMetadata, ...] | None = None,
     samples: dict[str, str] | None = None,
+    preflight: dict[str, str] | None = None,
+    analysis_mode: str | None = None,
+    hops: object = None,
+    tls: dict[str, object] | None = None,
+    authorized: bool = False,
 ) -> ScanResult:
     """Assess one response passively; cookie values are intentionally never retained."""
-    sensitive_headers = {
-        "set-cookie",
-        "authorization",
-        "cookie",
-        "location",
-        "content-location",
-        "link",
-        "proxy-authorization",
-        "x-api-key",
-        "x-auth-token",
-    }
-    normalized = {
-        key.lower(): "[redacted]" if key.lower() in sensitive_headers else value
-        for key, value in headers.items()
-        if key.lower() != "set-cookie"
-    }
-    for header in ("content-security-policy", "content-security-policy-report-only"):
-        if header in normalized:
-            normalized[header] = csp.redact(normalized[header])
+    normalized = _normalize_headers(headers)
     cookie_metadata = (
         attributes
         if attributes is not None
         else tuple(cookie for value in cookies if (cookie := _parse_cookie(value)) is not None)
     )
     initial = initial_url or target
+    chain = _normalize_chain(
+        hops, final_url=final_url, status_code=status_code, normalized=normalized
+    )
     cors: dict[str, object] = dict(_cors_metadata(normalized))
     if samples:
         cors["samples"] = samples
+        behavior = _active_behavior(normalized, samples)
+        if behavior is not None:
+            cors["active_behavior"] = behavior
+    if preflight:
+        cors["preflight"] = preflight
     findings = (
         *_check_csp(normalized),
         *_check_transport(normalized, initial, final_url, redirects),
+        *_check_redirect_chain(chain),
         *_check_xcto(normalized),
         *_check_xfo(normalized),
         *_check_policy(
@@ -112,11 +192,25 @@ def assess(
             {"unsafe-none"},
         ),
         *_check_cookies(cookie_metadata, final_url),
-        *_check_cors(normalized, samples),
+        *_check_cors(normalized, samples, preflight),
+        *_check_tls(tls),
         *_check_disclosure(normalized),
         *_check_cache(normalized, cookie_metadata),
     )
     score = max(0, 100 - sum(finding.deduction for finding in findings))
+    transport = _transport_metadata(normalized, initial, final_url, redirects)
+    if chain is not None:
+        transport["chain"] = chain
+    if tls is not None:
+        transport["tls"] = tls
+    metadata: dict[str, object] = {
+        "schema_version": "1.0",
+        "analysis_mode": analysis_mode or ("local-cors" if samples else "passive"),
+        "header_count": len(normalized),
+        "cookie_values_redacted": True,
+    }
+    if authorized:
+        metadata["authorized_mode"] = True
     return ScanResult(
         target=_public_url(target),
         final_url=_public_url(final_url),
@@ -128,13 +222,8 @@ def assess(
         grade=grade(score),
         cookies=cookie_metadata,
         cors=cors,
-        transport=_transport_metadata(normalized, initial, final_url, redirects),
-        metadata={
-            "schema_version": "1.0",
-            "analysis_mode": "local-cors" if samples else "passive",
-            "header_count": len(normalized),
-            "cookie_values_redacted": True,
-        },
+        transport=transport,
+        metadata=metadata,
     )
 
 
@@ -373,6 +462,50 @@ def _transport_metadata(
             "preload": "preload" in hsts.lower(),
         },
     }
+
+
+def _check_redirect_chain(chain: list[dict[str, object]] | None) -> list[Finding]:
+    if not chain or len(chain) <= 1:
+        return []
+    final_headers = chain[-1].get("headers")
+    if not isinstance(final_headers, Mapping):
+        return []
+    expected = sorted(name for name in TRACKED if final_headers.get(name))
+    findings: list[Finding] = []
+    for index, hop in enumerate(chain[:-1], start=1):
+        url = str(hop.get("url", ""))
+        headers = hop.get("headers")
+        if not url.lower().startswith("https://") or not isinstance(headers, Mapping):
+            continue
+        missing = [name for name in expected if not headers.get(name)]
+        if missing:
+            findings.append(
+                _finding(
+                    "REDIRECT_HEADER_MISSING",
+                    "Intermediate redirect omitted protection headers",
+                    Severity.LOW,
+                    2,
+                    f"HTTPS redirect hop {index} omitted protection headers that are present on the final response.",
+                    "Apply the same security headers consistently to redirect responses.",
+                    ", ".join(missing),
+                )
+            )
+    for index in range(1, len(chain)):
+        previous = urlsplit(str(chain[index - 1].get("url", ""))).hostname
+        current = urlsplit(str(chain[index].get("url", ""))).hostname
+        if previous and current and previous.lower() != current.lower():
+            findings.append(
+                _finding(
+                    "REDIRECT_CROSS_ORIGIN",
+                    "Redirect chain changes hostname",
+                    Severity.LOW,
+                    2,
+                    f"Hop {index} redirects from {previous} to {current}; review trust and header handling across hosts.",
+                    "Keep redirects on HTTPS hosts you control and apply security headers on each hop.",
+                    f"{previous} -> {current}",
+                )
+            )
+    return findings
 
 
 def _check_xcto(headers: Mapping[str, str]) -> list[Finding]:
@@ -649,32 +782,47 @@ def _cors_metadata(headers: Mapping[str, str]) -> CorsMetadata:
     def split(name: str) -> list[str]:
         return [item.strip() for item in headers.get(name, "").split(",") if item.strip()]
 
+    raw_max_age = headers.get("access-control-max-age", "").strip()
+    max_age = int(raw_max_age) if raw_max_age.isdigit() else None
     return {
         "allow_origin": headers.get("access-control-allow-origin"),
         "allow_credentials": headers.get("access-control-allow-credentials", "").strip() == "true",
         "allow_methods": split("access-control-allow-methods"),
         "allow_headers": split("access-control-allow-headers"),
+        "expose_headers": split("access-control-expose-headers"),
+        "max_age": max_age,
         "vary_origin": "origin"
         in [item.strip().lower() for item in headers.get("vary", "").split(",")],
     }
 
 
-def _check_cors(headers: Mapping[str, str], samples: dict[str, str] | None) -> list[Finding]:
+def _check_cors(
+    headers: Mapping[str, str],
+    samples: dict[str, str] | None,
+    preflight: dict[str, str] | None = None,
+) -> list[Finding]:
     cors = _cors_metadata(headers)
     origin = cors["allow_origin"]
+    behavior = _active_behavior(headers, samples)
     findings: list[Finding] = []
     samples = samples or {}
+    preflight = preflight or {}
     if samples.get("test") in {"matched", "credentialed"}:
         credentialed = samples["test"] == "credentialed"
+        detail = (
+            "The server reflected or dynamically allowed the synthetic origin"
+            if behavior == "reflected_or_dynamic"
+            else "The server returned the test origin"
+        )
         findings.append(
             _finding(
                 "CORS_TEST_ORIGIN",
                 "CORS matches the synthetic origin",
                 Severity.HIGH if credentialed else Severity.MEDIUM,
                 10 if credentialed else 4,
-                "The server returned the test origin"
+                detail
                 + (" with credentials enabled." if credentialed else ".")
-                + " A match alone cannot distinguish reflection from a fixed allowlist.",
+                + " Review an exact allowlist rather than relying on matching alone.",
                 "Check the origin against an exact allowlist and vary cacheable responses by Origin.",
             )
         )
@@ -740,6 +888,29 @@ def _check_cors(headers: Mapping[str, str], samples: dict[str, str] | None) -> l
                 "Allow only the request headers the endpoint requires.",
             )
         )
+    if "*" in cors["expose_headers"]:
+        findings.append(
+            _finding(
+                "CORS_WILDCARD_EXPOSE_HEADERS",
+                "CORS exposes all response headers",
+                Severity.LOW,
+                2,
+                "A wildcard expose-headers policy can reveal metadata to any allowed origin.",
+                "Expose only the response headers that the browser client requires.",
+            )
+        )
+    if origin and origin != "*" and not cors["vary_origin"]:
+        findings.append(
+            _finding(
+                "CORS_VARY_MISSING",
+                "CORS response is not varied by Origin",
+                Severity.LOW,
+                2,
+                "Shared caches may serve an origin-specific response to a different Origin request.",
+                "Add Vary: Origin to responses whose Allow-Origin value depends on the request.",
+                "vary",
+            )
+        )
     if origin and origin != "*" and cors["allow_credentials"]:
         findings.append(
             _finding(
@@ -752,6 +923,142 @@ def _check_cors(headers: Mapping[str, str], samples: dict[str, str] | None) -> l
                 str(origin),
             )
         )
+    for label, state in samples.items():
+        if label.startswith("custom") and state in {"matched", "credentialed"}:
+            credentialed = state == "credentialed"
+            findings.append(
+                _finding(
+                    "CORS_CUSTOM_ORIGIN",
+                    "CORS matched a configured custom origin",
+                    Severity.HIGH if credentialed else Severity.MEDIUM,
+                    10 if credentialed else 4,
+                    "The server allowed the explicitly configured test origin"
+                    + (" with credentials enabled." if credentialed else "."),
+                    "Confirm the configured origin is trusted and vary cacheable responses by Origin.",
+                    label,
+                )
+            )
+    for label, state in preflight.items():
+        if state not in {"matched", "credentialed"}:
+            continue
+        credentialed = state == "credentialed"
+        if label == "test":
+            code, title = (
+                "CORS_PREFLIGHT_TEST_ORIGIN",
+                "CORS preflight allows the synthetic origin",
+            )
+        elif label == "null":
+            code, title = "CORS_PREFLIGHT_NULL_ORIGIN", "CORS preflight allows the null origin"
+        elif label.startswith("custom"):
+            code, title = (
+                "CORS_PREFLIGHT_CUSTOM_ORIGIN",
+                "CORS preflight allows a configured custom origin",
+            )
+        else:
+            continue
+        findings.append(
+            _finding(
+                code,
+                title,
+                Severity.HIGH if credentialed else Severity.MEDIUM,
+                10 if credentialed else 4,
+                "The OPTIONS preflight allowed the origin and requested header set"
+                + (" with credentials enabled." if credentialed else "."),
+                "Restrict preflight origins, methods and headers to exact trusted values.",
+                label,
+            )
+        )
+    return findings
+
+
+def _check_tls(tls: dict[str, object] | None) -> list[Finding]:
+    if not isinstance(tls, dict) or not tls.get("applicable", True):
+        return []
+    findings: list[Finding] = []
+    verification_error = tls.get("verification_error")
+    if verification_error and not tls.get("verified") and not tls.get("verification_skipped"):
+        findings.append(
+            _finding(
+                "TLS_CERTIFICATE_INVALID",
+                "TLS certificate did not verify",
+                Severity.HIGH,
+                15,
+                "The HTTPS certificate chain or hostname verification failed.",
+                "Deploy a trusted certificate matching the target hostname.",
+                str(verification_error),
+            )
+        )
+        return findings
+    if not tls.get("available"):
+        if tls.get("error"):
+            findings.append(
+                _finding(
+                    "TLS_INSPECTION_FAILED",
+                    "TLS inspection did not complete",
+                    Severity.LOW,
+                    0,
+                    "The TLS handshake could not be inspected; no conclusion about certificate strength is available.",
+                    "Review the endpoint manually or rerun from a network that can reach its TLS listener.",
+                    str(tls.get("error")),
+                )
+            )
+        return findings
+    protocol = str(tls.get("protocol") or "")
+    if protocol.startswith("SSL") or protocol in {"TLSv1", "TLSv1.1"}:
+        findings.append(
+            _finding(
+                "TLS_PROTOCOL_WEAK",
+                "TLS uses a deprecated protocol version",
+                Severity.HIGH,
+                12,
+                "The server negotiated an obsolete TLS/SSL protocol version.",
+                "Disable TLS 1.0/1.1 and SSL and require TLS 1.2 or newer.",
+                protocol,
+            )
+        )
+    cipher = str(tls.get("cipher") or "")
+    lowered_cipher = cipher.lower()
+    if any(
+        marker in lowered_cipher
+        for marker in ("rc4", "3des", "_des_", "_null_", "_export", "anon", "_md5")
+    ):
+        findings.append(
+            _finding(
+                "TLS_CIPHER_WEAK",
+                "TLS negotiated a weak cipher suite",
+                Severity.HIGH,
+                10,
+                "The negotiated cipher name matches a legacy or unauthenticated suite.",
+                "Disable legacy ciphers and prefer authenticated AEAD cipher suites.",
+                cipher,
+            )
+        )
+    certificate = tls.get("certificate")
+    if isinstance(certificate, Mapping):
+        days = certificate.get("days_remaining")
+        if isinstance(days, int):
+            if days < 0:
+                findings.append(
+                    _finding(
+                        "TLS_CERTIFICATE_EXPIRED",
+                        "TLS certificate has expired",
+                        Severity.HIGH,
+                        15,
+                        f"The leaf certificate expired {abs(days)} day(s) ago.",
+                        "Renew and deploy the certificate before it expires.",
+                    )
+                )
+            elif days <= 30:
+                findings.append(
+                    _finding(
+                        "TLS_CERTIFICATE_EXPIRING",
+                        "TLS certificate expires soon",
+                        Severity.MEDIUM,
+                        5,
+                        f"The leaf certificate expires in {days} day(s).",
+                        "Renew and automate certificate deployment.",
+                    )
+                )
     return findings
 
 

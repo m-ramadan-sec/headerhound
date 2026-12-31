@@ -57,12 +57,25 @@ def sarif(reviews: list[Review], source: str, line: int) -> dict[str, Any]:
             if identity in seen:
                 continue
             seen.add(identity)
+            properties: dict[str, object] = {"tags": ["security"]}
+            if f.cwe:
+                properties.update(
+                    {
+                        "cwe": f.cwe,
+                        "tags": ["security", f.cwe, f"external/cwe/{f.cwe}"],
+                    }
+                )
+            if f.owasp:
+                properties["owasp"] = f.owasp
+            if f.confidence:
+                properties["confidence"] = f.confidence
             rules.setdefault(
                 f.code,
                 {
                     "id": f.code,
                     "shortDescription": {"text": f.code.replace("_", " ").capitalize()},
                     "help": {"text": f.remediation},
+                    "properties": properties,
                 },
             )
             label = "Regression. " if changed else ""

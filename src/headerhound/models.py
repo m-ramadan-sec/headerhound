@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass
 from enum import Enum
 from typing import Any
 
+from .catalog import finding_context
+
 
 class Severity(str, Enum):
     INFO = "info"
@@ -23,6 +25,18 @@ class Finding:
     description: str
     remediation: str
     evidence: str | None = None
+    cwe: str | None = None
+    owasp: str | None = None
+    confidence: str | None = None
+
+    def __post_init__(self) -> None:
+        cwe, owasp, confidence = finding_context(self.code)
+        if self.cwe is None:
+            object.__setattr__(self, "cwe", cwe)
+        if self.owasp is None:
+            object.__setattr__(self, "owasp", owasp)
+        if self.confidence is None:
+            object.__setattr__(self, "confidence", confidence)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)

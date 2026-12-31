@@ -134,6 +134,33 @@ def _weaknesses(old: ScanResult, new: ScanResult) -> Iterator[str]:
             yield "cache-control"
 
 
+def _tls_signature(report: ScanResult) -> dict[str, object] | None:
+    tls = (report.transport or {}).get("tls")
+    if not isinstance(tls, dict):
+        return None
+    certificate = tls.get("certificate")
+    cert_summary: dict[str, object] | None = None
+    if isinstance(certificate, dict):
+        cert_summary = {
+            key: certificate.get(key)
+            for key in ("subject", "issuer", "not_before", "not_after", "san")
+        }
+    return {
+        **{
+            key: tls.get(key)
+            for key in (
+                "available",
+                "applicable",
+                "verified",
+                "verification_skipped",
+                "protocol",
+                "cipher",
+            )
+        },
+        "certificate": cert_summary,
+    }
+
+
 def differences(reference: ScanResult, current: ScanResult) -> dict[str, object]:
     def issues(r: ScanResult) -> set[str]:
         return {f.code for f in r.findings if f.severity != Severity.INFO}
@@ -143,11 +170,16 @@ def differences(reference: ScanResult, current: ScanResult) -> dict[str, object]
         "target": current.target,
         "cors_samples_changed": (reference.cors or {}).get("samples")
         != (current.cors or {}).get("samples"),
+        "cors_preflight_changed": (reference.cors or {}).get("preflight")
+        != (current.cors or {}).get("preflight"),
         "cookie_attributes_changed": set(reference.cookies) != set(current.cookies),
         "status_changed": reference.status_code != current.status_code,
         "headers_changed": sorted(
             k for k in TRACKED if reference.headers.get(k) != current.headers.get(k)
         ),
+        "redirect_chain_changed": (reference.transport or {}).get("chain")
+        != (current.transport or {}).get("chain"),
+        "tls_changed": _tls_signature(reference) != _tls_signature(current),
         "additional_findings": sorted(issues(current) - issues(reference)),
         "absent_findings": sorted(issues(reference) - issues(current)),
     }
