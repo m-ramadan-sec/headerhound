@@ -1,0 +1,40 @@
+{
+  "format": "headerhound-responses-v1",
+  "site": "https://shop.example.test",
+  "responses": [
+    {
+      "path": "/catalog",
+      "status": 200,
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'self'",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Permissions-Policy": "camera=(), microphone=()",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Embedder-Policy": "require-corp",
+        "Access-Control-Allow-Origin": "https://app.example.test",
+        "Vary": "Origin"
+      }
+    },
+    {
+      "path": "/orders",
+      "status": 200,
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'self'",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Permissions-Policy": "camera=(), microphone=()",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Embedder-Policy": "require-corp",
+        "Access-Control-Allow-Origin": "https://app.example.test",
+        "Vary": "Origin"
+      }
+    }
+  ]
+}

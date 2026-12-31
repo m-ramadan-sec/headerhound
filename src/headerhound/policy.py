@@ -10,6 +10,7 @@ from .analyzer import grade
 from .comparison import regressions
 from .models import Finding, ScanResult, Severity
 from .reports import load_json
+from .responses import is_origin
 from .safety import normalize_url
 
 RULES = set(
@@ -45,6 +46,7 @@ RULES = set(
         "COOKIE_BROAD_DOMAIN",
         "COOKIE_LONG_LIFETIME",
         "CORS_TEST_ORIGIN",
+        "CORS_ORIGIN_OUTSIDE_POLICY",
         "CORS_NULL_ORIGIN",
         "CORS_WILDCARD_ORIGIN",
         "CORS_WILDCARD_CREDENTIALS",
@@ -82,8 +84,27 @@ class Review:
 class Policy:
     severity: dict[str, Severity]
     exceptions: tuple[ExceptionRule, ...]
+    cors_allowed_origins: frozenset[str] | None = None
+
+    def _check_origin(self, report: ScanResult) -> ScanResult:
+        allowed = self.cors_allowed_origins
+        origin = report.headers.get("access-control-allow-origin", "").strip()
+        if allowed is None or not origin or origin in allowed:
+            return report
+        violation = Finding(
+            "CORS_ORIGIN_OUTSIDE_POLICY",
+            "CORS origin outside policy",
+            Severity.HIGH,
+            0,
+            "The recorded Access-Control-Allow-Origin value is outside the configured list.",
+            "Remove unintended sharing or review the exact HTTPS origins in the policy.",
+        )
+        return replace(report, findings=(*report.findings, violation))
 
     def review(self, current: ScanResult, baseline: ScanResult | None = None) -> Review:
+        current = self._check_origin(current)
+        if baseline is not None:
+            baseline = self._check_origin(baseline)
         today = datetime.now(timezone.utc).date()
         ignored: dict[str, ExceptionRule] = {}
 
@@ -133,10 +154,23 @@ def _exception(item: dict[str, str]) -> ExceptionRule:
 
 def load_policy(path: str | None) -> Policy:
     data = load_json(path) if path is not None else {}
+    allowed = None
+    if "cors_allowed_origins" in data:
+        values = data["cors_allowed_origins"]
+        if (
+            not isinstance(values, list)
+            or len(values) > 128
+            or not all(is_origin(v) for v in values)
+            or len(values) != len(set(values))
+        ):
+            raise ValueError(
+                "Expected up to 128 distinct lowercase HTTPS origins in cors_allowed_origins."
+            )
+        allowed = frozenset(values)
     levels = data.get("severity", {})
     exceptions = data.get("exceptions", [])
     if (
-        set(data) - {"severity", "exceptions"}
+        set(data) - {"severity", "exceptions", "cors_allowed_origins"}
         or not isinstance(levels, dict)
         or not isinstance(exceptions, list)
         or set(levels) - RULES
@@ -146,4 +180,4 @@ def load_policy(path: str | None) -> Policy:
     rules = tuple(_exception(e) for e in exceptions)
     if len({(e.rule, e.target) for e in rules}) != len(rules):
         raise ValueError("Duplicate policy exception.")
-    return Policy({k: Severity(v) for k, v in levels.items()}, rules)
+    return Policy({k: Severity(v) for k, v in levels.items()}, rules, allowed)

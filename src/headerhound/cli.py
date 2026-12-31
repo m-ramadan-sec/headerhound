@@ -15,7 +15,8 @@ from .local import cors_samples
 from .models import ScanResult
 from .output import render_reviews
 from .policy import load_policy
-from .reports import load_reports, read_text
+from .reports import load_json, load_reports, read_text
+from .responses import parse_responses
 from .safety import TargetError, ensure_public_target, normalize_url, validate_routes
 from .sarif import source_uri
 
@@ -24,6 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="headerhound",
         description="Audit HTTP security headers and compare saved reports.",
+        epilog="Only review systems and data you own or have explicit permission to assess. Stay within the agreed scope.",
     )
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("url", nargs="?", help="Absolute HTTP(S) URL")
@@ -35,8 +37,13 @@ def build_parser() -> argparse.ArgumentParser:
     inputs.add_argument(
         "--report", metavar="JSON", help="Reassess a saved HeaderHound CLI report offline"
     )
+    inputs.add_argument(
+        "--responses", metavar="JSON", help="Review saved policy headers for one HTTPS site offline"
+    )
     parser.add_argument(
-        "--baseline", metavar="JSON", help="Fail on regressions against a saved CLI report"
+        "--baseline",
+        metavar="JSON",
+        help="Fail on regressions against a file in the same format (CLI report for live checks)",
     )
     parser.add_argument("--config", metavar="JSON", help="Severity overrides and dated exceptions")
     parser.add_argument(
@@ -118,9 +125,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _collect(args: argparse.Namespace) -> list[ScanResult]:
-    if args.report is not None:
+    if args.report is not None or args.responses is not None:
         if args.check_cors:
             raise ValueError("Offline mode cannot send test origins.")
+        if args.responses is not None:
+            return parse_responses(load_json(args.responses, 1024 * 1024))
         return load_reports(args.report)
     local = args.urls is not None or args.check_cors
     if local:
@@ -171,15 +180,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ValueError("Use --source and a positive --line with --format sarif.")
         source = source_uri(args.source) if args.format == "sarif" else ""
         policy = load_policy(args.config)
-        baseline = (
-            {r.target: r for r in load_reports(args.baseline)} if args.baseline is not None else {}
-        )
+        baseline = {}
+        if args.baseline is not None:
+            previous = (
+                parse_responses(load_json(args.baseline, 1024 * 1024))
+                if args.responses is not None
+                else load_reports(args.baseline)
+            )
+            baseline = {r.target: r for r in previous}
         results = _collect(args)
         if baseline and baseline.keys() != {r.target for r in results}:
             raise ValueError("Baseline and current report must contain exactly the same targets.")
         reviews = [policy.review(r, baseline.get(r.target)) for r in results]
         output = render_reviews(
-            reviews, args.format, source, args.line, batch=args.urls is not None or len(results) > 1
+            reviews,
+            args.format,
+            source,
+            args.line,
+            batch=args.urls is not None or args.responses is not None or len(results) > 1,
         )
     except (TargetError, FetchError, ValueError) as exc:
         _write_error(str(exc), args.format)

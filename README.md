@@ -1,29 +1,29 @@
 # <img src="assets/badge.png" width="40" alt=""> HeaderHound
 
-[Website](https://headerhound.moramadan.com/) · [العربية](https://headerhound.moramadan.com/ar/) · [Release v0.3.0](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.3.0) · [PyPI](https://pypi.org/project/headerhound/) · [Marketplace](https://github.com/marketplace/actions/headerhound-snapshot-audit)
+[Website](https://headerhound.moramadan.com/) · [العربية](https://headerhound.moramadan.com/ar/) · [Release v0.4.0](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.4.0) · [PyPI](https://pypi.org/project/headerhound/) · [Marketplace](https://github.com/marketplace/actions/headerhound-snapshot-audit)
 
 [![CI](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml/badge.svg)](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Catch changes in HTTP security headers before deployment. Compare two saved reports offline, check a single authorized response, or test a short list of routes on a local development server. Get a terminal summary, JSON or SARIF 2.1.0.
 
-It is intended for systems you own or are authorized to assess. It does not crawl, exploit vulnerabilities, fuzz endpoints, or perform destructive actions.
+**Only assess systems and data you own or have explicit permission to review. Respect the agreed scope and applicable law.** It does not crawl, exploit vulnerabilities, fuzz endpoints, or perform destructive actions.
 
 ## Install
 
-[HeaderHound 0.3.0 on PyPI](https://pypi.org/project/headerhound/0.3.0/) requires Python 3.10 or newer. In a virtual environment, run
+[HeaderHound 0.4.0 on PyPI](https://pypi.org/project/headerhound/0.4.0/) requires Python 3.10 or newer. In a virtual environment, run
 
 ```bash
-python -m pip install --upgrade headerhound==0.3.0
+python -m pip install --upgrade headerhound==0.4.0
 headerhound --version
 ```
 
 ## Try the offline example
 
-Use the versioned fixtures in the [examples directory](https://github.com/m-ramadan-sec/headerhound/tree/v0.3.0/examples). Cloning the repository requires network access. Comparing the files works offline.
+Use the versioned fixtures in the [examples directory](https://github.com/m-ramadan-sec/headerhound/tree/v0.4.0/examples). Cloning the repository requires network access. Comparing the files works offline.
 
 ```bash
-git clone --depth 1 --branch v0.3.0 https://github.com/m-ramadan-sec/headerhound.git
+git clone --depth 1 --branch v0.4.0 https://github.com/m-ramadan-sec/headerhound.git
 cd headerhound
 headerhound --report examples/current.json --baseline examples/baseline.json
 ```
@@ -46,6 +46,46 @@ headerhound --report after.json --baseline before.json --config examples/policy.
 - The CLI reassesses raw observations under the current rules. It ignores saved scores, finding descriptions and previous exceptions. Both reports must cover the same unique targets with the same CORS sampling mode. Query strings are redacted, so query-bearing targets cannot be baseline keys.
 - The gate checks removed [protection headers](src/headerhound/comparison.py), new or escalated actionable findings, shorter HSTS, lost subdomain coverage, selected policy relaxations, cookie scope and SameSite changes, and CORS changes. Removing a server banner is fine. Adding a different but equally scoped CSP host is not an ordered change.
 - JSON input uses the CLI schema 1.0, up to 8 MiB and 32 reports with up to 256 cookies per response. The example files keep only the observations needed for replay. Keep baseline files and policy changes under review.
+
+### Review saved routes and enforce a CORS policy
+
+A retired frontend can stay on one route's allowlist even when both routes score 100. From the example checkout, run
+
+```bash
+headerhound --responses examples/responses.json --config examples/cors-policy.json --fail-on high
+```
+
+The command returns **1**. The [saved headers](examples/responses.json) for `/catalog` allow the approved frontend. The value recorded for `/orders` falls outside the [policy](examples/cors-policy.json). Look for `CORS_ORIGIN_OUTSIDE_POLICY`. Add `--json` for differences relative to the first route. For comparisons over time, supply a second response bundle with `--baseline` and the same paths. Use `--report` to read exported CLI JSON.
+
+In your own application tests, pass existing response objects to the helper before saving. Use stable, non-sensitive path labels and a site name you can safely include in a report.
+
+```python
+import json
+from pathlib import Path
+from headerhound.responses import FORMAT, response_record
+
+
+def save_routes(responses):
+    rows = [response_record(path, r.status_code, r.headers) for path, r in responses.items()]
+    data = {"format": FORMAT, "site": "https://shop.example.test", "responses": rows}
+    Path("responses.json").write_text(json.dumps(data), encoding="utf-8")
+```
+
+- Supply 1–32 distinct 2xx responses for one lowercase HTTPS DNS origin, up to 1 MiB per file. Each row uses a plain path, numeric status and a single string per [supported policy header](src/headerhound/comparison.py). No queries, fragments, encoded paths or dot segments. Include all applicable policy headers. Omitted headers are assessed as absent.
+- The helper selects policy headers and masks CSP nonces. The file reader rejects unexpected fields and headers, including cookies. Review retained values, paths and hostnames for sensitive data before saving or sharing. Do not pass HAR files, bodies or request headers.
+- Use `cors_allowed_origins` in a separately reviewed config. List up to 128 exact HTTPS origins, using lowercase ASCII DNS names without paths or default ports. An empty list permits no origin value. Omitting this option disables the extra rule. A missing header grants no origin and triggers no policy violation. Wildcards and `null` are outside this list.
+- The rule defaults to high severity and carries no score deduction. Use `--fail-on high` to enforce it. Both sides of a baseline comparison use the current policy. This offline review checks recorded values only. It cannot establish how the site answers other origins, redirects, preflights or authenticated requests.
+
+### Verify a fix after an authorized assessment
+
+The [fixed fixture](examples/retested.json) removes the retired origin from the recorded `/orders` response. Both commands use synthetic evidence. Run them separately.
+
+```bash
+headerhound --responses examples/retested.json --baseline examples/responses.json --config examples/cors-policy.json --fail-on high
+headerhound --responses examples/responses.json --baseline examples/retested.json --config examples/cors-policy.json --json
+```
+
+The first command passes. The second simulates the old value returning and fails on a regression. For a handoff, record the route label, policy version, observed value, date and limits of the assessment in the private report. Keep a sanitized, reviewed copy of the fixed responses as a CI baseline. A passing retest covers only the observations in that file.
 
 ### Check routes on a development server
 
@@ -124,7 +164,7 @@ CORS checks are passive unless you explicitly opt into the loopback integration 
 
 ## GitHub Actions integration
 
-After checkout, [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action) reads a sanitized [response snapshot](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.1.0/example.json) or a single or multi-route JSON report from HeaderHound 0.3.0. Keep credentials, cookie values and private URLs out of the repository. The Action makes no requests to the recorded URLs.
+After checkout, [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action) reads a sanitized [response snapshot](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.1.0/example.json) or a single or multi-route CLI JSON report. Keep credentials, cookie values and private URLs out of the repository. The Action makes no requests to the recorded URLs. Use a version that supports response bundles before passing the new format directly.
 
 Save your report as `report.json` and add this step to enforce a minimum score.
 

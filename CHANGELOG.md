@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- Review up to 32 saved responses for one HTTPS site with `--responses`. Compare routes, enforce baselines and export SARIF offline.
+- Use `response_record` in application tests to select policy headers without copying cookies or request data.
+- Enforce exact CORS origins with `cors_allowed_origins` and `--fail-on high`. Network behavior is unchanged.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added

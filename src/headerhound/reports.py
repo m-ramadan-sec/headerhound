@@ -98,6 +98,8 @@ def _restore(item: dict[str, Any]) -> ScanResult:
 
 def load_reports(path: str) -> list[ScanResult]:
     data = load_json(path, 8 * 1024 * 1024)
+    if "responses" in data or "format" in data:
+        raise ValueError("Use --responses to review a response bundle.")
     items = data.get("reports", [data])
     if not isinstance(items, list) or not 1 <= len(items) <= MAX_ROUTES:
         raise ValueError("Invalid number of reports.")
