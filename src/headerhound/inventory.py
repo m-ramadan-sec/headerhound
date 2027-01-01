@@ -7,7 +7,7 @@ from collections.abc import Collection
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
-from .safety import normalize_url
+from .safety import TargetError, normalize_url, validate_request_path
 
 _PLACEHOLDER = re.compile(r"\{\{([^{}]+)\}\}")
 
@@ -16,6 +16,7 @@ def _base_url(value: str) -> str:
     if "?" in value or "#" in value:
         raise ValueError("Base URLs cannot include a query string or fragment.")
     parts = urlsplit(normalize_url(value))
+    validate_request_path(parts.path or "/")
     prefix = parts.path.rstrip("/")
     return urlunsplit((parts.scheme.lower(), parts.netloc, prefix, "", ""))
 
@@ -23,6 +24,7 @@ def _base_url(value: str) -> str:
 def _join(base: str, path: str) -> str:
     if not path.startswith("/"):
         path = "/" + path
+    validate_request_path(path)
     return normalize_url(base.rstrip("/") + path)
 
 
@@ -64,6 +66,7 @@ def _openapi_urls(
             continue
         available = {key.lower() for key in operations if isinstance(key, str)}
         if available & methods:
+            validate_request_path(path)
             urls.append(_join(base, path))
     return list(dict.fromkeys(urls))
 
@@ -91,6 +94,10 @@ def _postman_url(raw: str, variables: dict[str, str], base_override: str | None)
     except ValueError:
         return None
     parts = urlsplit(normalized)
+    try:
+        validate_request_path(parts.path or "/")
+    except TargetError:
+        raise
     return urlunsplit((parts.scheme, parts.netloc, parts.path or "/", "", ""))
 
 

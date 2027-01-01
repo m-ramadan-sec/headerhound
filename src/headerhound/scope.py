@@ -7,7 +7,7 @@ import threading
 from typing import Any
 from urllib.parse import SplitResult, urlsplit
 
-from .safety import normalize_url
+from .safety import TargetError, normalize_url, validate_request_path
 
 
 class ScopeError(ValueError):
@@ -50,6 +50,7 @@ def _path_prefix(value: object) -> str:
         or any(character in value for character in "?#\\")
     ):
         raise ValueError("Scope path prefixes must be printable absolute paths.")
+    validate_request_path(value)
     return value.rstrip("/") or "/"
 
 
@@ -123,10 +124,14 @@ class Scope:
     def authorize(self, url: str) -> str:
         """Require a URL to match a declared origin and path prefix."""
         origin = origin_key(url)
+        path = urlsplit(url).path or "/"
+        try:
+            validate_request_path(path)
+        except TargetError as exc:
+            raise ScopeError(str(exc)) from exc
         if self.origins is not None:
             if origin not in self.origins:
                 raise ScopeError("Target origin is outside the authorized scope.")
-            path = urlsplit(url).path or "/"
             if not _path_allowed(path, self.path_prefixes):
                 raise ScopeError("Target path is outside the authorized scope.")
         return origin

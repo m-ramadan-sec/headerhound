@@ -13,6 +13,33 @@ class TargetError(ValueError):
     """Raised when a target is malformed or is not allowed by policy."""
 
 
+_HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
+
+
+def validate_request_path(path: str) -> str:
+    """Reject dot segments, backslashes, and encoded slashes/backslashes in O(n) time."""
+    effective = path or "/"
+    if "\\" in effective:
+        raise TargetError("Path cannot contain backslashes.")
+    for segment in effective.split("/"):
+        out: list[str] = []
+        for char in segment:
+            out.append(char)
+            while (
+                len(out) >= 3
+                and out[-3] == "%"
+                and out[-2] in _HEX_DIGITS
+                and out[-1] in _HEX_DIGITS
+            ):
+                decoded = chr(int(out[-2] + out[-1], 16))
+                out[-3:] = [decoded]
+                if decoded in {"/", "\\"}:
+                    raise TargetError("Path cannot contain encoded slashes or backslashes.")
+        if "".join(out) in {".", ".."}:
+            raise TargetError("Path cannot contain '.' or '..' segments.")
+    return effective
+
+
 def normalize_url(value: str) -> str:
     """Validate an absolute HTTP(S) URL and remove its non-request fragment."""
     try:

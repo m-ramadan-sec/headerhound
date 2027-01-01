@@ -8,13 +8,15 @@ import json
 import math
 import re
 import sys
+import threading
 from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import __version__
-from .analyzer import assess
+from .analyzer import _public_url, assess
 from .auth import load_auth_headers
 from .client import FetchError, ScanClient
 from .inventory import load_inventory
@@ -39,7 +41,7 @@ from .safety import (
     validate_routes,
 )
 from .sarif import source_uri
-from .scope import Scope, load_scope
+from .scope import Scope, ScopeError, load_scope
 
 _CORS_REQUEST_HEADERS = ("authorization", "content-type", "x-requested-with")
 _AUTHORIZED_METHODS = ("GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE")
@@ -428,6 +430,16 @@ def _prepare_live(args: argparse.Namespace) -> _LiveSetup:
         scope.authorize(target)
         ensure_public_target(target, allow_private=allow_private)
     auth_headers = load_auth_headers(args.auth_header, authorized=args.authorized)
+    if auth_headers:
+        if args.insecure:
+            raise ValueError(
+                "Refusing to combine --auth-header with --insecure (TLS verification must remain enabled)."
+            )
+        for target in targets:
+            if urlsplit(target).scheme.lower() == "http" and not is_local_target(target):
+                raise ValueError(
+                    "Refusing to send --auth-header over plain http:// to a non-loopback target. Use https://."
+                )
     origins = _probe_origins(args) if args.check_cors else dict(ORIGINS)
     per_target = 1
     if args.check_cors:
@@ -461,7 +473,19 @@ def _collect_offline(args: argparse.Namespace) -> list[ScanResult]:
     return load_reports(args.report)
 
 
-def _collect_live(args: argparse.Namespace, setup: _LiveSetup) -> list[ScanResult]:
+def _sanitize_error(message: str, secrets: Sequence[str] = ()) -> str:
+    sanitized = message
+    for secret in secrets:
+        if secret:
+            sanitized = sanitized.replace(secret, "[redacted]")
+    return "".join(
+        char if char.isprintable() and char not in "\r\n" else "?" for char in sanitized
+    )[:300]
+
+
+def _collect_live(
+    args: argparse.Namespace, setup: _LiveSetup
+) -> tuple[list[ScanResult], list[dict[str, str]]]:
     client = ScanClient(
         timeout=args.timeout,
         max_redirects=args.max_redirects,
@@ -473,6 +497,7 @@ def _collect_live(args: argparse.Namespace, setup: _LiveSetup) -> list[ScanResul
         probe_origins=setup.origins.values(),
         authorized=setup.authorized,
     )
+    secret_values = tuple(setup.auth_headers.values())
 
     def scan_target(target: str) -> ScanResult:
         if setup.auth_headers or setup.method != "GET":
@@ -522,10 +547,73 @@ def _collect_live(args: argparse.Namespace, setup: _LiveSetup) -> list[ScanResul
             authorized=setup.authorized,
         )
 
+    if not setup.batch:
+        return [scan_target(setup.targets[0])], []
+
     if setup.concurrency <= 1:
-        return [scan_target(target) for target in setup.targets]
+        results: list[ScanResult] = []
+        errors: list[dict[str, str]] = []
+        for target in setup.targets:
+            try:
+                results.append(scan_target(target))
+            except ScopeError:
+                raise
+            except (FetchError, TargetError) as exc:
+                errors.append(
+                    {
+                        "target": _public_url(target),
+                        "error": _sanitize_error(str(exc), secret_values),
+                    }
+                )
+        return results, errors
+
+    abort = threading.Event()
+    outcomes: dict[int, tuple[str, ScanResult | dict[str, str]]] = {}
+
+    def run_indexed(target: str) -> tuple[str, ScanResult | dict[str, str]] | None:
+        if abort.is_set():
+            return None
+        try:
+            return ("ok", scan_target(target))
+        except ScopeError:
+            abort.set()
+            raise
+        except (FetchError, TargetError) as exc:
+            return (
+                "err",
+                {
+                    "target": _public_url(target),
+                    "error": _sanitize_error(str(exc), secret_values),
+                },
+            )
+
     with ThreadPoolExecutor(max_workers=setup.concurrency) as executor:
-        return list(executor.map(scan_target, setup.targets))
+        future_map = {
+            executor.submit(run_indexed, target): index
+            for index, target in enumerate(setup.targets)
+        }
+        try:
+            for future in as_completed(future_map):
+                outcome = future.result()
+                if outcome is not None:
+                    outcomes[future_map[future]] = outcome
+        except ScopeError:
+            abort.set()
+            for pending in future_map:
+                pending.cancel()
+            raise
+
+    results = []
+    errors = []
+    for index in range(len(setup.targets)):
+        kind, payload = outcomes[index]
+        if kind == "ok":
+            assert isinstance(payload, ScanResult)
+            results.append(payload)
+        else:
+            assert isinstance(payload, dict)
+            errors.append(payload)
+    return results, errors
 
 
 def _plan_payload(args: argparse.Namespace, setup: _LiveSetup) -> dict[str, object]:
@@ -652,10 +740,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else load_reports(args.baseline)
             )
             baseline = {r.target: r for r in previous}
-        results = (
-            _collect_offline(args) if offline else _collect_live(args, setup)  # type: ignore[arg-type]
-        )
-        if baseline and baseline.keys() != {r.target for r in results}:
+        if offline:
+            results = _collect_offline(args)
+            errors: list[dict[str, str]] = []
+        else:
+            assert setup is not None
+            results, errors = _collect_live(args, setup)
+        if baseline and not errors and baseline.keys() != {r.target for r in results}:
             raise ValueError("Baseline and current report must contain exactly the same targets.")
         reviews = [policy.review(r, baseline.get(r.target)) for r in results]
         output = render_reviews(
@@ -668,7 +759,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 or args.inventory is not None
                 or args.responses is not None
                 or len(results) > 1
+                or bool(errors)
             ),
+            errors=errors,
         )
         gate_failed = any(
             review.regressions
@@ -676,7 +769,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             or (args.fail_on and _has_severity(review.report, args.fail_on))
             for review in reviews
         )
-        if not gate_failed and args.save_baseline is not None:
+        if not errors and not gate_failed and args.save_baseline is not None:
             try:
                 _save_baseline(args.save_baseline, results)
             except OSError as exc:
@@ -685,6 +778,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         _write_error(str(exc), args.format)
         return 2
     print(output)
+    if errors:
+        if args.format == "sarif":
+            for error in errors:
+                _write_error(f"{error['target']}: {error['error']}", "table")
+        return 2
     return 1 if gate_failed else 0
 
 

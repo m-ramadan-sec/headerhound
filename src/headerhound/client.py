@@ -13,11 +13,22 @@ from urllib.parse import urljoin, urlsplit
 
 import httpcore
 import httpx
+
+# httpcore does not publicly export SyncStream and httpx.HTTPTransport has no public
+# network_backend parameter; httpcore is tightly pinned in pyproject.toml and guarded
+# by a regression test in tests/test_hardening.py.
 from httpcore._backends.sync import SyncStream as _SyncStream
 
 from . import __version__
-from .safety import ORIGINS, ensure_public_target, normalize_url, resolve_public_records
-from .scope import Scope, origin_key
+from .safety import (
+    ORIGINS,
+    TargetError,
+    ensure_public_target,
+    normalize_url,
+    resolve_public_records,
+    validate_request_path,
+)
+from .scope import Scope, ScopeError, origin_key
 
 _HEADER_NAME = re.compile(r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+")
 _DEFAULT_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -206,6 +217,13 @@ class ScanClient:
                 final_headers: dict[str, str] = {}
                 response_cookies: tuple[str, ...] = ()
                 while True:
+                    authorized_path = urlsplit(current_url).path or "/"
+                    try:
+                        validate_request_path(authorized_path)
+                    except TargetError as exc:
+                        if self.scope is not None:
+                            raise ScopeError(str(exc)) from exc
+                        raise
                     ensure_public_target(current_url, allow_private=self.allow_private)
                     if self.scope is not None:
                         self.scope.reserve(current_url)
@@ -216,9 +234,17 @@ class ScanClient:
                         if extra_headers and origin_key(current_url) == initial_origin
                         else None
                     )
-                    with client.stream(
+                    request = client.build_request(
                         current_method, current_url, headers=hop_request_headers
-                    ) as response:
+                    )
+                    sent_path = request.url.raw_path.split(b"?", 1)[0].decode("ascii", "replace")
+                    if sent_path != authorized_path:
+                        message = "Normalized request path does not match the authorized path."
+                        if self.scope is not None:
+                            raise ScopeError(message)
+                        raise TargetError(message)
+                    response = client.send(request, stream=True)
+                    try:
                         final_url = str(response.url)
                         status_code = response.status_code
                         response_headers = response.headers
@@ -241,6 +267,8 @@ class ScanClient:
                             for key, value in response_headers.items()
                             if key.lower() != "set-cookie"
                         }
+                    finally:
+                        response.close()
                     hops.append(FetchedHop(final_url, status_code, final_headers))
                     if (
                         not follow_redirects
@@ -262,6 +290,12 @@ class ScanClient:
                         status_code in {301, 302} and current_method not in {"GET", "HEAD"}
                     ):
                         current_method = "GET"
+                    try:
+                        validate_request_path(urlsplit(location).path)
+                    except TargetError as exc:
+                        if self.scope is not None:
+                            raise ScopeError(str(exc)) from exc
+                        raise
                     current_url = normalize_url(urljoin(final_url, location))
                     if current_url in visited:
                         raise FetchError("Redirect loop detected.")
