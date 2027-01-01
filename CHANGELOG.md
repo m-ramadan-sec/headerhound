@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [0.5.0] - 2027-01-01
 
 ### Added
 
@@ -15,18 +15,28 @@ All notable changes to this project are documented in this file.
 - Normalized redirect-hop chains with missing protection-header and cross-hostname findings, redirect-loop detection, and pinned-address connections with response header limits.
 - Optional TLS protocol, cipher and certificate metadata inspection with `--check-tls`.
 - Finding classification metadata (`cwe`, `owasp`, `confidence`) in JSON and SARIF rule properties.
-- Atomic `--save-baseline` writes only when all gates pass.
+- Atomic `--save-baseline` writes only when all gates pass and no batch target failed.
 - Explicit `--authorized` mode with relaxed, clearly labeled live-scan limits: up to 1,000 mixed or private routes, `min_interval` down to 0, optional `--insecure` active/CORS scans and larger scope budgets.
 - Bounded `--concurrency` (1–32) for authorized scans with thread-safe rate limiting and scope reservations, plus deterministic report ordering.
 - Bodyless custom `--method` and `--inventory-method` support for GET, HEAD, OPTIONS, POST, PUT, PATCH and DELETE in authorized mode.
 - Up to 64 environment-sourced `--auth-header` values in authorized mode, including an opt-in `Cookie` header that is never echoed or stored in reports.
 - Up to 64 custom HTTP(S) CORS origins, multiple preflight methods, up to 32 requested CORS header names, 128-hop redirect chains and deeper TLS cipher assessment.
 - `metadata.authorized_mode` report flag with round-trip validation for expanded custom-origin sample labels and larger saved report sets.
+- Explicit `httpcore>=1.0.9,<1.1` runtime dependency with a regression test covering the pinned-address transport API.
+
+### Fixed
+
+- Reject `.` and `..` path segments (including percent-encoded and double/multi-encoded forms), encoded slashes (`%2f`), and literal or encoded backslashes (`\`, `%5c`) in linear time across scope authorization, initial targets, inventory imports, and redirect hops, and verify the wire path sent by `httpx` matches the authorized path exactly.
+- Treat CORS-safelisted methods (`GET`, `HEAD`, `POST`) as allowed during preflight evaluation even when omitted from `Access-Control-Allow-Methods`.
+- Enforce Fetch-standard CORS preflight wildcard rules: `*` in `Access-Control-Allow-Headers` never covers `Authorization`; in credentialed mode (`Access-Control-Allow-Credentials: true`), `*` in `Access-Control-Allow-Headers` or `Access-Control-Allow-Methods` is treated literally rather than as a wildcard; and `credentialed` is only reported when credentialed rules succeed (reporting `matched` if only non-credentialed rules succeed).
 
 ### Changed
 
+- Refuse to combine `--auth-header` with `--insecure` or with a non-loopback plain `http://` target.
+- Continue batch runs when an individual target fails to fetch, recording sanitized per-target errors in deterministic order, exiting `2`, and skipping `--save-baseline`; scope violations and exhausted request budgets still abort immediately.
 - External active CORS reports record `metadata.analysis_mode` as `active-cors`; saved `local-cors` reports remain readable.
 - Saved reports preserve preflight states, custom-origin sample labels, normalized redirect chains and TLS metadata for offline replay.
+- Split `cli.py` into `cli.py`, `cli_options.py`, and `cli_live.py`, and split `analyzer.py` into `analyzer.py`, `analysis_helpers.py`, `checks_headers.py`, `checks_cookies.py`, `checks_cors.py`, and `checks_tls.py` with no public API or CLI changes.
 - Defaults remain conservative and backwards compatible; permissive limits require an explicit `--authorized` opt-in.
 
 ## [0.4.0] - 2026-12-31

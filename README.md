@@ -1,6 +1,6 @@
 # <img src="assets/badge.png" width="40" alt=""> HeaderHound
 
-[Website](https://headerhound.moramadan.com/) · [العربية](https://headerhound.moramadan.com/ar/) · [Release v0.4.0](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.4.0) · [PyPI](https://pypi.org/project/headerhound/) · [Marketplace](https://github.com/marketplace/actions/headerhound-snapshot-audit)
+[Website](https://headerhound.moramadan.com/) · [العربية](https://headerhound.moramadan.com/ar/) · [Release v0.5.0](https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.5.0) · [PyPI](https://pypi.org/project/headerhound/) · [Marketplace](https://github.com/marketplace/actions/headerhound-snapshot-audit)
 
 [![CI](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml/badge.svg)](https://github.com/m-ramadan-sec/headerhound/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -11,10 +11,10 @@ Catch changes in HTTP security headers before deployment. Compare two saved repo
 
 ## Install
 
-[HeaderHound 0.4.0 on PyPI](https://pypi.org/project/headerhound/0.4.0/) requires Python 3.10 or newer. In a virtual environment, run
+[HeaderHound 0.5.0 on PyPI](https://pypi.org/project/headerhound/0.5.0/) requires Python 3.10 or newer. In a virtual environment, run
 
 ```bash
-python -m pip install --upgrade headerhound==0.4.0
+python -m pip install --upgrade headerhound==0.5.0
 headerhound --version
 ```
 
@@ -101,9 +101,11 @@ headerhound https://staging.example.com/api --check-cors --min-interval 0.5
 
 Import read-only routes from an explicit OpenAPI/Swagger or Postman JSON file with `--inventory FILE` (add `--base-url URL` when the document uses relative or missing server details). Only plain GET/HEAD paths without templates or queries are selected, capped at 32 routes. Review the derived list before scanning. `--scope-file JSON` enforces reviewed `origins`, optional `path_prefixes`, `max_requests`, `max_requests_per_origin` and `min_interval` across every request, including redirect hops. `--max-requests` and `--max-requests-per-origin` override the budget without a scope file. Use `--dry-run` to validate targets, scope, budgets and required environment variables and print the request plan without sending HTTP requests.
 
-The default sends one GET per target. `--check-cors` adds two GETs, one with `Origin: https://headerhound.invalid` and one with `Origin: null`. Up to four additional explicit HTTPS origins can be tested with `--cors-origin ORIGIN`. `--cors-preflight` adds two bounded OPTIONS probes per origin with `--cors-method GET|HEAD|POST` (default GET) and repeatable `--cors-request-header authorization|content-type|x-requested-with` (default `authorization`). Origin and preflight probes never follow redirects, and the CLI does not replay cookies. For an external target, the probes use the final URL reached by the passive request. Active CORS checks require TLS verification and at least 0.2 seconds between requests. A matching origin with credentials enabled has high severity. A match can also reflect a fixed allowlist. A non-match does not prove access is restricted. The check does not simulate browser cookies or prove data access. Only use these options on systems you own or have explicit permission to assess.
+The default sends one GET per target. `--check-cors` adds two GETs, one with `Origin: https://headerhound.invalid` and one with `Origin: null`. Up to four additional explicit HTTPS origins can be tested with `--cors-origin ORIGIN`. `--cors-preflight` adds two bounded OPTIONS probes per origin with `--cors-method GET|HEAD|POST` (default GET) and repeatable `--cors-request-header authorization|content-type|x-requested-with` (default `authorization`). Preflight evaluation follows the Fetch standard: `GET`, `HEAD` and `POST` are safelisted methods even when omitted from `Access-Control-Allow-Methods`; `*` in `Access-Control-Allow-Headers` never covers `Authorization`; in credentialed mode (`Access-Control-Allow-Credentials: true`), `*` in `Allow-Headers` or `Allow-Methods` is treated literally rather than as a wildcard; and `credentialed` is only reported when credentialed rules succeed (otherwise `matched` is reported if non-credentialed rules succeed). Origin and preflight probes never follow redirects, and the CLI does not replay cookies. For an external target, the probes use the final URL reached by the passive request. Active CORS checks require TLS verification and at least 0.2 seconds between requests. A matching origin with credentials enabled has high severity. A match can also reflect a fixed allowlist. A non-match does not prove access is restricted. The check does not simulate browser cookies or prove data access. Only use these options on systems you own or have explicit permission to assess.
 
-Optional `--auth-header NAME=ENV` loads one request header value from an environment variable, keeping the value out of shell history and reports. Up to eight headers are accepted. The value is sent only to the initial target origin and is dropped on cross-origin redirects; it is never sent on Origin probes. Managed framing headers, `Cookie`, `Origin` and `Access-Control-Request-*` names are rejected by default. `--check-tls` inspects the final HTTPS listener's negotiated protocol, cipher name and certificate metadata using the same address checks, scope budget and rate limit. Redirect-hop analysis records each hop and flags missing protection headers plus cross-hostname redirects.
+Optional `--auth-header NAME=ENV` loads one request header value from an environment variable, keeping the value out of shell history and reports. Up to eight headers are accepted. HeaderHound refuses to combine `--auth-header` with `--insecure` or with plain `http://` targets other than loopback addresses. The value is sent only to the initial target origin and is dropped on cross-origin redirects; it is never sent on Origin probes. Managed framing headers, `Cookie`, `Origin` and `Access-Control-Request-*` names are rejected by default. `--check-tls` inspects the final HTTPS listener's negotiated protocol, cipher name and certificate metadata using the same address checks, scope budget and rate limit. Redirect-hop analysis records each hop and flags missing protection headers plus cross-hostname redirects.
+
+In batch runs (`--urls` or `--inventory`), a single failed target does not discard results from other targets: HeaderHound records a sanitized per-target error in deterministic order (JSON `errors` array, table `Error:` lines, or stderr lines for SARIF), continues scanning the remaining targets, skips `--save-baseline`, and exits `2`. Scope violations and exhausted request budgets still abort the entire run immediately.
 
 #### Explicit authorized mode
 
@@ -234,7 +236,8 @@ Use a repository variable rather than a secret for a normal staging URL. Do not 
 
 - Only `http` and `https` URLs are accepted; credentials embedded in URLs are rejected.
 - By default, targets resolving to loopback, private, link-local, multicast, reserved, or unspecified addresses are rejected. Use `--allow-private` only on systems you are authorized to scan.
-- Connections resolve, validate and connect to the same address to reduce DNS-rebinding windows. Response headers are bounded by count and size; redirect loops are rejected.
+- Connections resolve, validate and connect to the same address to reduce DNS-rebinding windows (with `httpcore` explicitly declared and tightly pinned). Response headers are bounded by count and size; redirect loops are rejected.
+- Path authorization rejects `.` and `..` segments (including percent-encoded and multi-encoded forms), encoded slashes (`%2f`), and literal or encoded backslashes (`\`, `%5c`) on initial targets, inventory imports, and redirect hops in linear time, and verifies the exact wire path sent matches the authorized path.
 - TLS certificates are verified by default. `--insecure` exists only for authorized diagnostic use.
 - The default timeout is 10 seconds, redirects are limited to 5, and the client disables environment proxy settings and retries. Each redirect target is rechecked against the public-address and scope policy.
 - The single-response mode follows permitted redirects. The minimum interval applies to each request, including redirect hops. By default multi-URL and active CORS modes remain sequential and enforce at least 0.2 seconds between requests; `--authorized` allows lower intervals down to 0 and bounded concurrency. Scope budgets cover every HTTP connection attempt, including redirects, probes and TLS inspection.
@@ -248,10 +251,11 @@ Private-address filtering is a useful guardrail, not a complete SSRF defense aga
 CLI → saved observations or bounded HTTP client → analyzer → policy and baseline → table, JSON or SARIF
 ```
 
-- `safety.py`, `scope.py` and `auth.py`: URL validation, public-target policy, reviewed scope budgets and environment-sourced request headers
+- `cli.py`, `cli_options.py` and `cli_live.py`: argument parsing, live-scan planning/execution, error sanitization and CLI orchestration
+- `safety.py`, `scope.py` and `auth.py`: URL and path validation, public-target policy, reviewed scope budgets and environment-sourced request headers
 - `client.py` and `tls.py`: pinned-address retrieval, redirect bounds, header limits and optional TLS inspection
 - `inventory.py`: bounded OpenAPI/Swagger and Postman route extraction
-- `analyzer.py`, `csp.py`, `catalog.py` and `local.py`: checks, scoring, finding classifications and active CORS sampling
+- `analyzer.py`, `analysis_helpers.py`, `checks_headers.py`, `checks_cookies.py`, `checks_cors.py`, `checks_tls.py`, `csp.py`, `catalog.py` and `local.py`: checks, scoring, finding classifications and active CORS sampling
 - `reports.py`, `comparison.py` and `policy.py`: offline review and gates
 - `output.py` and `sarif.py`: report rendering
 
