@@ -20,10 +20,10 @@ headerhound --version
 
 ## Try the offline example
 
-Use the versioned fixtures in the [examples directory](https://github.com/m-ramadan-sec/headerhound/tree/v0.4.0/examples). Cloning the repository requires network access. Comparing the files works offline.
+Use the versioned fixtures in the [examples directory](https://github.com/m-ramadan-sec/headerhound/tree/v0.5.0/examples). Cloning the repository requires network access. Comparing the files works offline.
 
 ```bash
-git clone --depth 1 --branch v0.4.0 https://github.com/m-ramadan-sec/headerhound.git
+git clone --depth 1 --branch v0.5.0 https://github.com/m-ramadan-sec/headerhound.git
 cd headerhound
 headerhound --report examples/current.json --baseline examples/baseline.json
 ```

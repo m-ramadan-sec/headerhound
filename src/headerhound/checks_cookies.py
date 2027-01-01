@@ -118,7 +118,7 @@ def _check_cookies(cookies: tuple[CookieMetadata, ...], final_url: str) -> list[
                     "Set Secure or use a more restrictive SameSite value.",
                 )
             )
-        if cookie.domain and host.endswith(f".{cookie.domain}") and cookie.domain != host:
+        if cookie.domain and (cookie.domain == host or host.endswith(f".{cookie.domain}")):
             findings.append(
                 _finding(
                     "COOKIE_BROAD_DOMAIN",

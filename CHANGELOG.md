@@ -26,6 +26,11 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Parse `Strict-Transport-Security` directives strictly: accept quoted `max-age` values (RFC 6797), treat any duplicated directive as invalid (`HSTS_DISABLED`, never `HSTS_OK`; score changes from `100`/`HSTS_OK` to `-12` on duplicated directives, and from `HSTS_DISABLED` to `HSTS_OK` on valid quoted `max-age`), and match `includeSubDomains` and `preload` only as whole valueless directive names rather than substrings (removing false `HSTS_PRELOAD` and restoring `HSTS_NO_SUBDOMAINS` when matched only inside another directive name).
+- Evaluate comma-separated `Referrer-Policy` fallback lists using the last recognized token (responses such as `no-referrer, unsafe-url` now report `REFERRER_POLICY_WEAK`, `-5` score).
+- Flag `COOKIE_BROAD_DOMAIN` whenever a cookie sets a `Domain` attribute covering subdomains, including when `Domain` equals the request host (`-2` score for those cookies).
+- Compare authorized and wire request paths in the same percent-encoded form so valid non-ASCII paths (e.g., `/api/café`) succeed while keeping all traversal and separator checks intact.
+- Update stale `0.4.0` references in `README.md` and `examples/code-scanning.yml` to `0.5.0`.
 - Save `--responses --save-baseline` output as a validated `headerhound-responses-v1` bundle using `response_record` (preserving redaction and excluding cookies/secrets) so it round-trips directly as `--responses --baseline`, and validate CLI report baselines before writing.
 - Replace predictable `<baseline>.tmp` writes in `_save_baseline` with unique `tempfile.mkstemp` files in the destination directory, `fsync`, atomic `os.replace`, owner-only permissions on POSIX, and cleanup limited strictly to the temporary file created by the current run.
 - Reject `.` and `..` path segments (including percent-encoded and double/multi-encoded forms), encoded slashes (`%2f`), and literal or encoded backslashes (`\`, `%5c`) in linear time across scope authorization, initial targets, inventory imports, and redirect hops, and verify the wire path sent by `httpx` matches the authorized path exactly.

@@ -9,7 +9,7 @@ import threading
 import time
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 import httpcore
 import httpx
@@ -31,6 +31,7 @@ from .safety import (
 from .scope import Scope, ScopeError, origin_key
 
 _HEADER_NAME = re.compile(r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+")
+_PATH_SAFE = "/:@!$&'()*+,;=-._~%"
 _DEFAULT_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 _AUTHORIZED_METHODS = _DEFAULT_METHODS | {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -238,7 +239,8 @@ class ScanClient:
                         current_method, current_url, headers=hop_request_headers
                     )
                     sent_path = request.url.raw_path.split(b"?", 1)[0].decode("ascii", "replace")
-                    if sent_path != authorized_path:
+                    expected_path = quote(authorized_path, safe=_PATH_SAFE)
+                    if sent_path != expected_path:
                         message = "Normalized request path does not match the authorized path."
                         if self.scope is not None:
                             raise ScopeError(message)

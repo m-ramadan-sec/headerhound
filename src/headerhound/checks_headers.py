@@ -83,6 +83,52 @@ def _check_csp(headers: Mapping[str, str]) -> list[Finding]:
     ]
 
 
+_HSTS_MAX_AGE = re.compile(r'^(?:"([0-9]{1,18})"|([0-9]{1,18}))$')
+_REFERRER_POLICY_TOKENS = frozenset(
+    {
+        "no-referrer",
+        "no-referrer-when-downgrade",
+        "same-origin",
+        "origin",
+        "strict-origin",
+        "origin-when-cross-origin",
+        "strict-origin-when-cross-origin",
+        "unsafe-url",
+    }
+)
+
+
+def _parse_hsts(value: str) -> tuple[int | None, bool, bool, bool]:
+    """Parse Strict-Transport-Security directives into (max_age, include_subdomains, preload, valid)."""
+    seen: set[str] = set()
+    max_age: int | None = None
+    include_subdomains = False
+    preload = False
+    duplicate = False
+    for raw_part in value.split(";"):
+        part = raw_part.strip()
+        if not part:
+            continue
+        name, sep, raw_val = part.partition("=")
+        key = name.strip().lower()
+        if not key:
+            continue
+        if key in seen:
+            duplicate = True
+        seen.add(key)
+        if key == "max-age":
+            if sep:
+                match = _HSTS_MAX_AGE.fullmatch(raw_val.strip())
+                if match:
+                    digits = match.group(1) or match.group(2)
+                    max_age = int(digits)
+        elif key == "includesubdomains" and not sep:
+            include_subdomains = True
+        elif key == "preload" and not sep:
+            preload = True
+    return max_age, include_subdomains, preload, (not duplicate and max_age is not None)
+
+
 def _check_transport(
     headers: Mapping[str, str], initial_url: str, final_url: str, redirects: tuple[str, ...]
 ) -> list[Finding]:
@@ -145,20 +191,20 @@ def _check_transport(
                 f"Set Strict-Transport-Security with max-age of at least {_HSTS_MIN_SECONDS} seconds after testing.",
             )
         ]
-    match = re.search(r"(?:^|;)\s*max-age\s*=\s*([0-9]{1,18})\s*(?=;|$)", hsts, re.IGNORECASE)
-    if not match or int(match.group(1)) == 0:
+    max_age, include_subdomains, preload, valid = _parse_hsts(hsts)
+    if not valid or max_age is None or max_age == 0:
         findings.append(
             _finding(
                 "HSTS_DISABLED",
                 "HSTS is disabled or invalid",
                 Severity.HIGH,
                 12,
-                "The HSTS max-age is absent, invalid, or zero.",
-                "Set a positive max-age after testing HTTPS across the site.",
+                "The HSTS max-age is absent, invalid, duplicated, or zero.",
+                "Set a single valid positive max-age after testing HTTPS across the site.",
                 hsts,
             )
         )
-    elif int(match.group(1)) < _HSTS_MIN_SECONDS:
+    elif max_age < _HSTS_MIN_SECONDS:
         findings.append(
             _finding(
                 "HSTS_SHORT_MAX_AGE",
@@ -182,7 +228,7 @@ def _check_transport(
                 hsts,
             )
         )
-    if "includesubdomains" not in hsts.lower():
+    if not include_subdomains:
         findings.append(
             _finding(
                 "HSTS_NO_SUBDOMAINS",
@@ -193,7 +239,7 @@ def _check_transport(
                 "Consider includeSubDomains after verifying all subdomains.",
             )
         )
-    if "preload" in hsts.lower():
+    if preload:
         findings.append(
             _finding(
                 "HSTS_PRELOAD",
@@ -211,7 +257,9 @@ def _transport_metadata(
     headers: Mapping[str, str], initial_url: str, final_url: str, redirects: tuple[str, ...]
 ) -> dict[str, object]:
     hsts = headers.get("strict-transport-security", "")
-    match = re.search(r"(?:^|;)\s*max-age\s*=\s*([0-9]{1,18})\s*(?=;|$)", hsts, re.IGNORECASE)
+    max_age, include_subdomains, preload, _valid = (
+        _parse_hsts(hsts) if hsts else (None, False, False, False)
+    )
     return {
         "initial_scheme": urlsplit(initial_url).scheme.lower(),
         "final_scheme": urlsplit(final_url).scheme.lower(),
@@ -220,9 +268,9 @@ def _transport_metadata(
         "redirect_chain_has_http": any(url.lower().startswith("http://") for url in redirects[1:]),
         "hsts": {
             "present": bool(hsts),
-            "max_age": int(match.group(1)) if match else None,
-            "include_subdomains": "includesubdomains" in hsts.lower(),
-            "preload": "preload" in hsts.lower(),
+            "max_age": max_age,
+            "include_subdomains": include_subdomains,
+            "preload": preload,
         },
     }
 
@@ -357,7 +405,16 @@ def _check_policy(
                 remediation,
             )
         ]
-    if weak_values and value.strip().lower() in weak_values:
+    effective = value.strip().lower()
+    if header == "referrer-policy":
+        recognized = [
+            token.strip().lower()
+            for token in value.split(",")
+            if token.strip().lower() in _REFERRER_POLICY_TOKENS
+        ]
+        if recognized:
+            effective = recognized[-1]
+    if weak_values and effective in weak_values:
         return [
             _finding(
                 f"{code}_WEAK",
