@@ -5,9 +5,12 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import os
 import sys
+import tempfile
 from collections.abc import Sequence
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .cli_live import (
     _collect_live,
@@ -39,9 +42,10 @@ from .client import FetchError, ScanClient
 from .models import ScanResult
 from .output import render_reviews
 from .policy import load_policy
-from .reports import load_json, load_reports
-from .responses import parse_responses
-from .safety import TargetError, ensure_public_target
+from .reports import _restore, load_json, load_reports
+from .responses import FORMAT as RESPONSES_FORMAT
+from .responses import parse_responses, response_record
+from .safety import MAX_AUTHORIZED_ROUTES, TargetError, ensure_public_target
 from .sarif import source_uri
 
 __all__ = [
@@ -86,21 +90,76 @@ def _collect_offline(args: argparse.Namespace) -> list[ScanResult]:
     return load_reports(args.report)
 
 
-def _save_baseline(path: str, results: list[ScanResult]) -> None:
-    payload: object = (
+def _build_baseline_bytes(results: list[ScanResult], *, response_bundle: bool) -> bytes:
+    if not results:
+        raise ValueError("Cannot save an empty baseline.")
+    if response_bundle:
+        sites: set[str] = set()
+        rows: list[dict[str, object]] = []
+        for result in results:
+            parts = urlsplit(result.target)
+            sites.add(f"{parts.scheme}://{parts.netloc}")
+            rows.append(response_record(parts.path or "/", result.status_code, result.headers))
+        if len(sites) != 1:
+            raise ValueError("Response bundle baseline requires a single HTTPS site origin.")
+        payload: dict[str, object] = {
+            "format": RESPONSES_FORMAT,
+            "site": next(iter(sites)),
+            "responses": rows,
+        }
+        serialized = json.dumps(payload, indent=2, sort_keys=True) + "\n"
+        encoded = serialized.encode("utf-8")
+        if len(encoded) > 1024 * 1024:
+            raise ValueError("Response bundle baseline exceeds the allowed size.")
+        parse_responses(json.loads(serialized))
+        return encoded
+
+    report_payload: dict[str, object] = (
         results[0].to_dict()
         if len(results) == 1
         else {"reports": [result.to_dict() for result in results]}
     )
+    serialized = json.dumps(report_payload, indent=2, sort_keys=True) + "\n"
+    encoded = serialized.encode("utf-8")
+    if len(encoded) > 64 * 1024 * 1024:
+        raise ValueError("Baseline report exceeds the allowed size.")
+    parsed = json.loads(serialized)
+    if "responses" in parsed or "format" in parsed:
+        raise ValueError("Invalid HeaderHound report baseline.")
+    items = parsed.get("reports", [parsed])
+    if not isinstance(items, list) or not 1 <= len(items) <= MAX_AUTHORIZED_ROUTES:
+        raise ValueError("Invalid number of reports.")
+    restored = [_restore(item) for item in items]
+    if len({r.target for r in restored}) != len(restored):
+        raise ValueError("Duplicate report target.")
+    return encoded
+
+
+def _save_baseline(path: str, results: list[ScanResult], *, response_bundle: bool = False) -> None:
+    encoded = _build_baseline_bytes(results, response_bundle=response_bundle)
     target = Path(path)
-    temporary = target.with_name(target.name + ".tmp")
+    fd, raw_temp = tempfile.mkstemp(
+        dir=target.parent,
+        prefix=f".{target.name}.",
+        suffix=".tmp",
+    )
+    temp_path = Path(raw_temp)
+    replaced = False
     try:
-        temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        temporary.replace(target)
-    except OSError:
-        with contextlib.suppress(OSError):
-            temporary.unlink(missing_ok=True)
-        raise
+        with os.fdopen(fd, "wb") as handle:
+            fd = -1
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_path, target)
+        replaced = True
+    finally:
+        if fd != -1:
+            with contextlib.suppress(OSError):
+                os.close(fd)
+        if not replaced:
+            with contextlib.suppress(OSError):
+                temp_path.unlink(missing_ok=True)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -183,7 +242,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         if not errors and not gate_failed and args.save_baseline is not None:
             try:
-                _save_baseline(args.save_baseline, results)
+                _save_baseline(
+                    args.save_baseline,
+                    results,
+                    response_bundle=args.responses is not None,
+                )
             except OSError as exc:
                 raise ValueError(f"Cannot write baseline file: {exc}") from exc
     except (TargetError, FetchError, ValueError) as exc:

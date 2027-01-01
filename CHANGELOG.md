@@ -26,6 +26,8 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Save `--responses --save-baseline` output as a validated `headerhound-responses-v1` bundle using `response_record` (preserving redaction and excluding cookies/secrets) so it round-trips directly as `--responses --baseline`, and validate CLI report baselines before writing.
+- Replace predictable `<baseline>.tmp` writes in `_save_baseline` with unique `tempfile.mkstemp` files in the destination directory, `fsync`, atomic `os.replace`, owner-only permissions on POSIX, and cleanup limited strictly to the temporary file created by the current run.
 - Reject `.` and `..` path segments (including percent-encoded and double/multi-encoded forms), encoded slashes (`%2f`), and literal or encoded backslashes (`\`, `%5c`) in linear time across scope authorization, initial targets, inventory imports, and redirect hops, and verify the wire path sent by `httpx` matches the authorized path exactly.
 - Treat CORS-safelisted methods (`GET`, `HEAD`, `POST`) as allowed during preflight evaluation even when omitted from `Access-Control-Allow-Methods`.
 - Enforce Fetch-standard CORS preflight wildcard rules: `*` in `Access-Control-Allow-Headers` never covers `Authorization`; in credentialed mode (`Access-Control-Allow-Credentials: true`), `*` in `Access-Control-Allow-Headers` or `Access-Control-Allow-Methods` is treated literally rather than as a wildcard; and `credentialed` is only reported when credentialed rules succeed (reporting `matched` if only non-credentialed rules succeed).
