@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>HeaderHound 0.5.0 — HTTP security headers and CORS checks</title>
-  <meta name="description" content="Compare HTTP security headers, save a baseline and check CORS policies offline. Export SARIF with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.">
-  <link rel="author" href="https://github.com/m-ramadan-sec">
+  <title>HeaderHound — Compare HTTP security headers across releases</title>
+  <meta name="description" content="Spot weaker HTTP security headers, cookie settings and CORS policies before deployment. HeaderHound is Mohamed Ramadan’s open-source Python CLI with SARIF export.">
+  <meta name="author" content="Mohamed Ramadan">
+  <link rel="author" href="https://www.moramadan.com/">
   <link rel="canonical" href="https://headerhound.moramadan.com/">
   <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
   <link rel="alternate" hreflang="ar" href="https://headerhound.moramadan.com/ar/">
@@ -27,8 +28,8 @@
   <link rel="stylesheet" href="site.css">
   <script src="copy.js" defer></script>
   <meta property="og:site_name" content="HeaderHound">
-  <meta property="og:title" content="HeaderHound 0.5.0 — HTTP security headers and CORS checks">
-  <meta property="og:description" content="Compare HTTP security headers, save a baseline and check CORS policies offline. Export SARIF with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.">
+  <meta property="og:title" content="HeaderHound — Compare HTTP security headers across releases">
+  <meta property="og:description" content="Spot weaker HTTP security headers, cookie settings and CORS policies before deployment. HeaderHound is Mohamed Ramadan’s open-source Python CLI with SARIF export.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://headerhound.moramadan.com/">
   <meta property="og:locale" content="en_US">
@@ -39,8 +40,8 @@
   <meta property="og:image:height" content="640">
   <meta property="og:image:alt" content="HeaderHound — Check HTTP security headers">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="HeaderHound 0.5.0 — HTTP security headers and CORS checks">
-  <meta name="twitter:description" content="Compare HTTP security headers, save a baseline and check CORS policies offline. Export SARIF with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.">
+  <meta name="twitter:title" content="HeaderHound — Compare HTTP security headers across releases">
+  <meta name="twitter:description" content="Spot weaker HTTP security headers, cookie settings and CORS policies before deployment. HeaderHound is Mohamed Ramadan’s open-source Python CLI with SARIF export.">
   <meta name="twitter:image" content="https://headerhound.moramadan.com/preview-en.png">
   <meta name="twitter:image:alt" content="HeaderHound — Check HTTP security headers">
   <script type="application/ld+json">{
@@ -61,9 +62,9 @@
       },
       {
         "@type": "WebPage",
-        "name": "HeaderHound 0.5.0 — HTTP security headers and CORS checks",
+        "name": "HeaderHound — Compare HTTP security headers across releases",
         "url": "https://headerhound.moramadan.com/",
-        "description": "Compare HTTP security headers, save a baseline and check CORS policies offline. Export SARIF with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.",
+        "description": "Spot weaker HTTP security headers, cookie settings and CORS policies before deployment. HeaderHound is Mohamed Ramadan’s open-source Python CLI with SARIF export.",
         "isPartOf": {
           "@id": "https://headerhound.moramadan.com/#site"
         },
@@ -72,13 +73,19 @@
           "@id": "https://headerhound.moramadan.com/#software"
         },
         "dateModified": "2027-01-01",
-        "@id": "https://headerhound.moramadan.com/#page"
+        "@id": "https://headerhound.moramadan.com/#page",
+        "author": {
+          "@id": "https://www.moramadan.com/#person"
+        },
+        "mentions": {
+          "@id": "https://headerhound.moramadan.com/#source"
+        }
       },
       {
         "@type": "SoftwareApplication",
         "name": "HeaderHound",
         "url": "https://headerhound.moramadan.com/",
-        "description": "Compare HTTP security headers, save a baseline and check CORS policies offline. Export SARIF with HeaderHound, an open-source CLI maintained by Mohamed Ramadan.",
+        "description": "Spot weaker HTTP security headers, cookie settings and CORS policies before deployment. HeaderHound is Mohamed Ramadan’s open-source Python CLI with SARIF export.",
         "image": "https://headerhound.moramadan.com/icons/app-512.png",
         "softwareVersion": "0.5.0",
         "applicationCategory": "DeveloperApplication",
@@ -106,7 +113,27 @@
           "Export JSON and SARIF 2.1.0 with CWE and OWASP labels",
           "Set rule severity and expiring exceptions"
         ],
-        "releaseNotes": "https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.5.0"
+        "releaseNotes": "https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.5.0",
+        "author": {
+          "@id": "https://www.moramadan.com/#person"
+        }
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://headerhound.moramadan.com/#source",
+        "name": "HeaderHound",
+        "url": "https://headerhound.moramadan.com/",
+        "codeRepository": "https://github.com/m-ramadan-sec/headerhound",
+        "programmingLanguage": [
+          "Python"
+        ],
+        "license": "https://opensource.org/license/mit",
+        "author": {
+          "@id": "https://www.moramadan.com/#person"
+        },
+        "targetProduct": {
+          "@id": "https://headerhound.moramadan.com/#software"
+        }
       },
       {
         "@type": "Person",
@@ -138,7 +165,7 @@
       <div>
         <div class="byline" dir="ltr"><img alt="" width="22" height="22" src="brands/python.svg"> Python 3.10+ · <a href="#new">v0.5.0</a> · MIT</div>
         <h1>Audit your HTTP <em>security headers.</em></h1>
-        <p>Compare a response with your last release. See which protections changed, why they matter and how to fix them before you deploy.</p>
+        <p>HeaderHound compares saved reports to catch weaker headers and cookie settings, even when the overall score stays the same.</p>
         <div class="actions">
           <a href="#start">Install HeaderHound</a>
           <a href="https://pypi.org/project/headerhound/0.5.0/">PyPI ↗</a>

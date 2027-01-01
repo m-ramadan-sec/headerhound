@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>HeaderHound 0.5.0 — فحص ترويسات أمان HTTP وسياسات CORS</title>
-  <meta name="description" content="قارن ترويسات أمان HTTP، واحفظ مرجعًا للمقارنة، وراجع سياسات CORS دون اتصال. صدّر النتائج بصيغة SARIF مع HeaderHound، أداة مفتوحة المصدر يديرها محمد رمضان.">
-  <link rel="author" href="https://github.com/m-ramadan-sec">
+  <title>HeaderHound — مقارنة ترويسات أمان HTTP بين الإصدارات</title>
+  <meta name="description" content="راجع ترويسات أمان HTTP وإعدادات ملفات تعريف الارتباط وسياسات CORS قبل النشر. HeaderHound أداة مفتوحة المصدر طوّرها محمد رمضان بلغة Python وتدعم تصدير SARIF.">
+  <meta name="author" content="Mohamed Ramadan">
+  <link rel="author" href="https://www.moramadan.com/">
   <link rel="canonical" href="https://headerhound.moramadan.com/ar/">
   <link rel="alternate" hreflang="en" href="https://headerhound.moramadan.com/">
   <link rel="alternate" hreflang="ar" href="https://headerhound.moramadan.com/ar/">
@@ -27,8 +28,8 @@
   <link rel="stylesheet" href="/site.css">
   <script src="/copy.js" defer></script>
   <meta property="og:site_name" content="HeaderHound">
-  <meta property="og:title" content="HeaderHound 0.5.0 — فحص ترويسات أمان HTTP وسياسات CORS">
-  <meta property="og:description" content="قارن ترويسات أمان HTTP، واحفظ مرجعًا للمقارنة، وراجع سياسات CORS دون اتصال. صدّر النتائج بصيغة SARIF مع HeaderHound، أداة مفتوحة المصدر يديرها محمد رمضان.">
+  <meta property="og:title" content="HeaderHound — مقارنة ترويسات أمان HTTP بين الإصدارات">
+  <meta property="og:description" content="راجع ترويسات أمان HTTP وإعدادات ملفات تعريف الارتباط وسياسات CORS قبل النشر. HeaderHound أداة مفتوحة المصدر طوّرها محمد رمضان بلغة Python وتدعم تصدير SARIF.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://headerhound.moramadan.com/ar/">
   <meta property="og:locale" content="ar_EG">
@@ -39,8 +40,8 @@
   <meta property="og:image:height" content="640">
   <meta property="og:image:alt" content="HeaderHound — افحص ترويسات أمان HTTP">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="HeaderHound 0.5.0 — فحص ترويسات أمان HTTP وسياسات CORS">
-  <meta name="twitter:description" content="قارن ترويسات أمان HTTP، واحفظ مرجعًا للمقارنة، وراجع سياسات CORS دون اتصال. صدّر النتائج بصيغة SARIF مع HeaderHound، أداة مفتوحة المصدر يديرها محمد رمضان.">
+  <meta name="twitter:title" content="HeaderHound — مقارنة ترويسات أمان HTTP بين الإصدارات">
+  <meta name="twitter:description" content="راجع ترويسات أمان HTTP وإعدادات ملفات تعريف الارتباط وسياسات CORS قبل النشر. HeaderHound أداة مفتوحة المصدر طوّرها محمد رمضان بلغة Python وتدعم تصدير SARIF.">
   <meta name="twitter:image" content="https://headerhound.moramadan.com/preview-ar.png">
   <meta name="twitter:image:alt" content="HeaderHound — افحص ترويسات أمان HTTP">
   <script type="application/ld+json">{
@@ -61,9 +62,9 @@
       },
       {
         "@type": "WebPage",
-        "name": "HeaderHound 0.5.0 — فحص ترويسات أمان HTTP وسياسات CORS",
+        "name": "HeaderHound — مقارنة ترويسات أمان HTTP بين الإصدارات",
         "url": "https://headerhound.moramadan.com/ar/",
-        "description": "قارن ترويسات أمان HTTP، واحفظ مرجعًا للمقارنة، وراجع سياسات CORS دون اتصال. صدّر النتائج بصيغة SARIF مع HeaderHound، أداة مفتوحة المصدر يديرها محمد رمضان.",
+        "description": "راجع ترويسات أمان HTTP وإعدادات ملفات تعريف الارتباط وسياسات CORS قبل النشر. HeaderHound أداة مفتوحة المصدر طوّرها محمد رمضان بلغة Python وتدعم تصدير SARIF.",
         "isPartOf": {
           "@id": "https://headerhound.moramadan.com/#site"
         },
@@ -72,13 +73,19 @@
           "@id": "https://headerhound.moramadan.com/#software"
         },
         "dateModified": "2027-01-01",
-        "@id": "https://headerhound.moramadan.com/ar/#page"
+        "@id": "https://headerhound.moramadan.com/ar/#page",
+        "author": {
+          "@id": "https://www.moramadan.com/#person"
+        },
+        "mentions": {
+          "@id": "https://headerhound.moramadan.com/#source"
+        }
       },
       {
         "@type": "SoftwareApplication",
         "name": "HeaderHound",
         "url": "https://headerhound.moramadan.com/",
-        "description": "قارن ترويسات أمان HTTP، واحفظ مرجعًا للمقارنة، وراجع سياسات CORS دون اتصال. صدّر النتائج بصيغة SARIF مع HeaderHound، أداة مفتوحة المصدر يديرها محمد رمضان.",
+        "description": "راجع ترويسات أمان HTTP وإعدادات ملفات تعريف الارتباط وسياسات CORS قبل النشر. HeaderHound أداة مفتوحة المصدر طوّرها محمد رمضان بلغة Python وتدعم تصدير SARIF.",
         "image": "https://headerhound.moramadan.com/icons/app-512.png",
         "softwareVersion": "0.5.0",
         "applicationCategory": "DeveloperApplication",
@@ -106,7 +113,27 @@
           "تصدير JSON وSARIF 2.1.0 مع تصنيفات CWE وOWASP",
           "ضبط درجة الخطورة واستثناءات محددة المدة"
         ],
-        "releaseNotes": "https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.5.0"
+        "releaseNotes": "https://github.com/m-ramadan-sec/headerhound/releases/tag/v0.5.0",
+        "author": {
+          "@id": "https://www.moramadan.com/#person"
+        }
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://headerhound.moramadan.com/#source",
+        "name": "HeaderHound",
+        "url": "https://headerhound.moramadan.com/",
+        "codeRepository": "https://github.com/m-ramadan-sec/headerhound",
+        "programmingLanguage": [
+          "Python"
+        ],
+        "license": "https://opensource.org/license/mit",
+        "author": {
+          "@id": "https://www.moramadan.com/#person"
+        },
+        "targetProduct": {
+          "@id": "https://headerhound.moramadan.com/#software"
+        }
       },
       {
         "@type": "Person",
@@ -138,7 +165,7 @@
       <div>
         <div class="byline" dir="ltr"><img alt="" width="22" height="22" src="/brands/python.svg"> Python 3.10+ · <a href="#new">v0.5.0</a> · MIT</div>
         <h1>افحص ترويسات <em>أمان HTTP.</em></h1>
-        <p>قارن استجابة الخادم بالإصدار السابق. اعرف أيّ الترويسات تغيّرت، وتأثير كل تغيير، وكيف تعالجه قبل النشر.</p>
+        <p>يقارن HeaderHound التقارير المحفوظة ليكشف تراجع حماية الترويسات وملفات تعريف الارتباط، حتى لو لم تتغيّر الدرجة الإجمالية.</p>
         <div class="actions">
           <a href="#start">تثبيت HeaderHound</a>
           <a href="https://pypi.org/project/headerhound/0.5.0/">PyPI ↗</a>
