@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Install HeaderHound
-        run: python -m pip install headerhound==0.4.0
+        run: python -m pip install headerhound==0.5.0
       - id: review
         name: Compare sanitized reports offline
         shell: bash

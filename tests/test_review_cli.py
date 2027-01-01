@@ -58,6 +58,10 @@ def test_offline_gate_and_sarif(tmp_path, monkeypatch, capsys):
     run = sarif["runs"][0]
     ids = {rule["id"] for rule in run["tool"]["driver"]["rules"]}
     assert {"BASELINE_HEADER_REMOVED", "CSP_UNSAFE_EVAL"} <= ids
+    rules = {rule["id"]: rule for rule in run["tool"]["driver"]["rules"]}
+    assert rules["CSP_UNSAFE_EVAL"]["properties"]["cwe"] == "CWE-693"
+    assert rules["CSP_UNSAFE_EVAL"]["properties"]["confidence"] == "high"
+    assert "security" in rules["CSP_UNSAFE_EVAL"]["properties"]["tags"]
     assert ids == {r["ruleId"] for r in run["results"]}
     secure = [r for r in run["results"] if r["ruleId"] == "COOKIE_SECURE_MISSING"]
     assert len(secure) == 1 and secure[0]["level"] == "error"

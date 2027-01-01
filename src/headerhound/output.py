@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 
 from .comparison import differences
@@ -57,8 +58,15 @@ def _clip(value: str, limit: int) -> str:
 
 
 def render_reviews(
-    reviews: list[Review], fmt: str, source: str = "", line: int = 1, *, batch: bool = False
+    reviews: list[Review],
+    fmt: str,
+    source: str = "",
+    line: int = 1,
+    *,
+    batch: bool = False,
+    errors: Sequence[Mapping[str, str]] | None = None,
 ) -> str:
+    error_rows = [dict(item) for item in (errors or ())]
     if fmt == "sarif":
         return json.dumps(sarif(reviews, source, line), indent=2)
     routes = [differences(reviews[0].report, r.report) for r in reviews[1:]]
@@ -72,9 +80,12 @@ def render_reviews(
                 {**asdict(item), "expires": item.expires.isoformat()} for item in review.ignored
             ]
             rows.append(data)
-        return json.dumps(
-            {"reports": rows, "differences": routes} if batch else rows[0], indent=2, sort_keys=True
-        )
+        if batch or error_rows:
+            payload: dict[str, object] = {"reports": rows, "differences": routes}
+            if error_rows:
+                payload["errors"] = error_rows
+            return json.dumps(payload, indent=2, sort_keys=True)
+        return json.dumps(rows[0], indent=2, sort_keys=True)
     lines = []
     for review in reviews:
         lines.append(render_table(review.report))
@@ -87,4 +98,6 @@ def render_reviews(
             lines.append(f"Excepted: {e.rule} until {e.expires} UTC ({e.reason})")
     for route in routes:
         lines.append("Route difference: " + json.dumps(route, sort_keys=True))
+    for err in error_rows:
+        lines.append(f"Error: {err.get('target', '')}  {err.get('error', '')}")
     return "\n".join(lines)
