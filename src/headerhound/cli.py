@@ -77,6 +77,9 @@ __all__ = [
 ]
 
 
+_MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
 def _collect_offline(args: argparse.Namespace) -> list[ScanResult]:
     if args.responses is not None:
         return parse_responses(load_json(args.responses, 1024 * 1024))
@@ -133,6 +136,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 raise ValueError("Offline mode cannot use live scan options.")
         else:
             setup = _prepare_live(args, target_guard=ensure_public_target)
+            if setup.method in _MUTATING_METHODS:
+                print(
+                    f"headerhound: warning: HTTP method {setup.method} may change or delete target data.",
+                    file=sys.stderr,
+                )
             if args.dry_run:
                 print(_render_plan(_plan_payload(args, setup), args.format))
                 return 0

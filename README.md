@@ -7,7 +7,7 @@
 
 Catch changes in HTTP security headers before deployment. Compare two saved reports offline, check a single authorized response, or test a short list of local routes or authorized external URLs. Get a terminal summary, JSON or SARIF 2.1.0.
 
-**Only assess systems and data you own or have explicit permission to review. Respect the agreed scope and applicable law.** It does not crawl, exploit vulnerabilities, fuzz endpoints, or perform destructive actions.
+**Only assess systems and data you own or have explicit permission to review. Respect the agreed scope and applicable law.** Default mode is read-only; `--authorized` can send `POST`, `PUT`, `PATCH`, and `DELETE`, which may change or delete data. It does not crawl, exploit vulnerabilities, or fuzz endpoints.
 
 ## Install
 
