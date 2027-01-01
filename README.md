@@ -147,7 +147,7 @@ The example still exits 1. Inspect the report locally. For real results, point `
 
 [The optional workflow](examples/code-scanning.yml) shows how to upload SARIF before enforcing the gate. Replace the file paths with your own reviewed inputs. Use it only in a repository with code scanning enabled and permission to upload results. The CLI never uploads results itself.
 
-Each result uses a stable rule ID and a route fingerprint. Match it to the local JSON `route_id`. SARIF omits raw URLs, cookie names, response values and exception reasons. Repeated findings of the same rule on one route use the highest severity. Header-level regressions retain the affected header name. Treat fingerprints as linkable identifiers.
+Each result uses a stable rule ID and a route fingerprint. Match it to the local JSON `route_id`. For reports from the 0.5.0 CLI, check cross-host redirect messages for hostnames before sharing SARIF. Snapshot Audit 1.3.0 omits these names from its SARIF export. Repeated findings of the same rule on one route use the highest severity. Header-level regressions retain the affected header name. Treat fingerprints as linkable identifiers.
 
 ## Single-response checks
 
@@ -195,12 +195,12 @@ CORS checks are passive unless you explicitly opt into active probes with `--che
 
 ## GitHub Actions integration
 
-After checkout, [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action) reads a sanitized [response snapshot](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.2.0/example.json), a CLI JSON report or a saved response bundle. Keep credentials, cookie values and private URLs out of the repository. The Action makes no requests to the recorded URLs.
+After checkout, [HeaderHound Snapshot Audit](https://github.com/m-ramadan-sec/headerhound-action) reads a sanitized [response snapshot](https://github.com/m-ramadan-sec/headerhound-action/blob/v1.3.0/example.json), a CLI JSON report or a saved response bundle. Keep credentials, cookie values and private URLs out of the repository. Snapshot Audit 1.3.0 runs offline and rejects incomplete batches. It reviews recorded TLS and redirect observations when present.
 
 To enforce a CORS allowlist, keep your sanitized bundle and policy under `security/` and add this step after checkout.
 
 ```yaml
-- uses: m-ramadan-sec/headerhound-action@v1.2.0
+- uses: m-ramadan-sec/headerhound-action@v1.3.0
   with:
     report: security/responses.json
     config: security/cors-policy.json
@@ -208,7 +208,7 @@ To enforce a CORS allowlist, keep your sanitized bundle and policy under `securi
     min-score: "80"
 ```
 
-Set `baseline` to a previous report for the same targets to catch regressions even when the score stays the same. The [Action inputs](https://github.com/m-ramadan-sec/headerhound-action/tree/v1.2.0#readme) also support a policy file, a severity threshold and SARIF export. Uploading SARIF to GitHub code scanning is a separate workflow step.
+Set `baseline` to a previous report for the same targets to catch regressions even when the score stays the same. The [Action inputs](https://github.com/m-ramadan-sec/headerhound-action/tree/v1.3.0#readme) also support a policy file, a severity threshold and SARIF export. Uploading SARIF to GitHub code scanning is a separate workflow step.
 
 ### Optional live check
 

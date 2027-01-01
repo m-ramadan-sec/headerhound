@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased
+
+- Omit hostnames from cross-host redirect messages in SARIF while preserving the rule ID and remediation. Local JSON reports still contain route information.
+
 ## [0.5.0] - 2027-01-01
 
 ### Added

@@ -81,11 +81,17 @@ def sarif(reviews: list[Review], source: str, line: int) -> dict[str, Any]:
             label = "Regression. " if changed else ""
             if detail:
                 label += detail + ". "
+            # The redirect description can contain private hostnames.
+            description = (
+                "The redirect chain changes hostname."
+                if f.code == "REDIRECT_CROSS_ORIGIN"
+                else f.description
+            )
             results.append(
                 {
                     "ruleId": f.code,
                     "level": levels[f.severity],
-                    "message": {"text": f"{label}{f.description} {f.remediation} Route {route}."},
+                    "message": {"text": f"{label}{description} {f.remediation} Route {route}."},
                     "locations": [
                         {
                             "physicalLocation": {
